@@ -81,14 +81,17 @@ public class HomeController : Controller
         string? area,
         string? wing,
         string? floor,
+        string? roomNumber,
         string Description,
         string Category,
         IFormFile? image)
     {
         string[] allowedSites = { "New Pent", "Old Pent" };
         string[] allowedAreas = { "Block A", "Block B", "Block C", "Administration Block", "Kampala", "Dar Es Salaam", "Nairobi", "Addis Ababa" };
-        string[] allowedWings = { "A Wing", "B Wing", "C Wing", "E Wing", "S Wing" };
-        string[] allowedFloors = { "Ground Floor", "First Floor", "Second Floor", "Third Floor" };
+        string[] allowedWings = { "A Wing", "B Wing", "C Wing", "D Wing", "E Wing", "S Wing" };
+        string[] standardFloors = { "Ground Floor", "First Floor", "Second Floor", "Third Floor" };
+        string[] blockBFloors = { "Basement", "Ground Floor", "First Floor", "Second Floor", "Third Floor" };
+        string[] allowedFloors = area == "Block B" ? blockBFloors : standardFloors;
 
         if (string.IsNullOrWhiteSpace(Title))
             ModelState.AddModelError(nameof(Title), "Enter an issue title.");
@@ -110,6 +113,9 @@ public class HomeController : Controller
             ModelState.AddModelError("floor", "Select a floor.");
         else if (!string.IsNullOrWhiteSpace(floor) && !allowedFloors.Contains(floor))
             ModelState.AddModelError("floor", "Select a valid floor.");
+
+        if (!string.IsNullOrWhiteSpace(roomNumber) && roomNumber.Trim().Length > 20)
+            ModelState.AddModelError("roomNumber", "The room number cannot exceed 20 characters.");
 
         if (string.IsNullOrWhiteSpace(Description))
             ModelState.AddModelError(nameof(Description), "Describe the issue.");
@@ -138,7 +144,14 @@ public class HomeController : Controller
             return View();
         }
 
-        string location = string.Join(" · ", new[] { site, area, wing, floor }
+        string location = string.Join(" · ", new[]
+            {
+                site,
+                area,
+                wing,
+                floor,
+                string.IsNullOrWhiteSpace(roomNumber) ? null : $"Room {roomNumber.Trim()}"
+            }
             .Where(part => !string.IsNullOrWhiteSpace(part))
             .Select(part => part!.Trim()));
 

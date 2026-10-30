@@ -9,6 +9,10 @@
     var selectedArea = Context.Request.HasFormContentType ? Context.Request.Form["area"].ToString() : "";
     var selectedWing = Context.Request.HasFormContentType ? Context.Request.Form["wing"].ToString() : "";
     var selectedFloor = Context.Request.HasFormContentType ? Context.Request.Form["floor"].ToString() : "";
+    var selectedRoomNumber = Context.Request.HasFormContentType ? Context.Request.Form["roomNumber"].ToString() : "";
+    var floorOptions = selectedArea == "Block B"
+        ? new[] { "Basement", "Ground Floor", "First Floor", "Second Floor", "Third Floor" }
+        : new[] { "Ground Floor", "First Floor", "Second Floor", "Third Floor" };
 
     var descriptionValue = Context.Request.HasFormContentType
         ? Context.Request.Form["Description"].ToString()
@@ -114,7 +118,7 @@
                 <label for="wing">Wing</label>
                 <select id="wing" name="wing">
                     <option value="">Select wing</option>
-                    @foreach (var option in new[] { "A Wing", "B Wing", "C Wing", "E Wing", "S Wing" })
+                    @foreach (var option in new[] { "A Wing", "B Wing", "C Wing", "D Wing", "E Wing", "S Wing" })
                     {
                         <option value="@option" selected="@(selectedWing == option ? "selected" : null)">@option</option>
                     }
@@ -126,12 +130,24 @@
                 <label for="floor">Floor</label>
                 <select id="floor" name="floor">
                     <option value="">Select floor</option>
-                    @foreach (var option in new[] { "Ground Floor", "First Floor", "Second Floor", "Third Floor" })
+                    @foreach (var option in floorOptions)
                     {
                         <option value="@option" selected="@(selectedFloor == option ? "selected" : null)">@option</option>
                     }
                 </select>
                 @Html.ValidationMessage("floor")
+            </div>
+
+            <div class="form-group" id="room-number-group">
+                <label for="roomNumber">Room number <span class="text-muted">(optional)</span></label>
+                <input id="roomNumber"
+                       type="text"
+                       name="roomNumber"
+                       value="@selectedRoomNumber"
+                       placeholder="Enter room number"
+                       maxlength="20"
+                       autocomplete="off" />
+                @Html.ValidationMessage("roomNumber")
             </div>
 
             <div class="form-group">
@@ -178,6 +194,18 @@
     const wing = document.getElementById("wing");
     const floor = document.getElementById("floor");
     if (!area || !wingGroup || !floorGroup || !wing || !floor) return;
+
+    const standardFloors = ["Ground Floor", "First Floor", "Second Floor", "Third Floor"];
+    const blockBFloors = ["Basement", ...standardFloors];
+
+    function updateFloorOptions() {
+        const currentFloor = floor.value;
+        const options = area.value === "Block B" ? blockBFloors : standardFloors;
+        floor.replaceChildren(new Option("Select floor", ""));
+        options.forEach(option => floor.add(new Option(option, option)));
+        if (options.includes(currentFloor)) floor.value = currentFloor;
+    }
+
     function updateLocationFields() {
         const needsDetails = ["Block A", "Block B", "Block C", "Administration Block"].includes(area.value);
         wingGroup.hidden = !needsDetails;
@@ -185,6 +213,7 @@
         wing.required = needsDetails;
         floor.required = needsDetails;
         if (!needsDetails) { wing.value = ""; floor.value = ""; }
+        updateFloorOptions();
     }
     area.addEventListener("change", updateLocationFields);
     updateLocationFields();
