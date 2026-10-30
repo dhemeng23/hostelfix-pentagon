@@ -1,0 +1,51 @@
+@model IEnumerable<campusfix.Models.Issue>
+@{
+    ViewData["Title"] = "My Reports";
+    var issues = Model?.ToList() ?? new List<campusfix.Models.Issue>();
+}
+<div class="reports-page">
+    <section class="reports-header">
+        <div>
+            <span class="reports-eyebrow">PENTAGON HOSTEL · HOSTELFIX</span>
+            <h1>My Reports</h1>
+            <p>Track the maintenance issues you have submitted from your account.</p>
+        </div>
+        <a asp-controller="Home" asp-action="Report" class="reports-action">REPORT AN ISSUE <span>→</span></a>
+    </section>
+    <section class="reports-panel">
+        <div class="reports-panel-header">
+            <div><span class="reports-eyebrow">YOUR SUBMISSIONS</span><h2>Reports submitted by you</h2></div>
+            <span class="report-count">@issues.Count report@(issues.Count == 1 ? "" : "s")</span>
+        </div>
+        @if (!issues.Any())
+        {
+            <div class="empty-reports">
+                <div class="empty-icon">✓</div>
+                <h3>You haven't submitted any reports yet</h3>
+                <p>When you report an issue, its status and progress will appear here.</p>
+            </div>
+        }
+        else
+        {
+            <div class="reports-table-wrapper">
+                <table class="reports-table">
+                    <thead><tr><th>REFERENCE</th><th>ISSUE</th><th>CATEGORY</th><th>LOCATION</th><th>SUBMITTED</th><th>STATUS</th><th>DETAILS</th></tr></thead>
+                    <tbody>
+                    @foreach (var issue in issues)
+                    {
+                        <tr>
+                            <td class="report-id">@(string.IsNullOrWhiteSpace(issue.Reference) ? $"HF-{issue.Id:D6}" : issue.Reference)</td>
+                            <td class="report-title">@issue.Title</td>
+                            <td>@(string.IsNullOrWhiteSpace(issue.Category) ? "Other" : issue.Category)</td>
+                            <td>@issue.Location</td>
+                            <td>@(issue.CreatedAt?.ToLocalTime().ToString("dd MMM yyyy") ?? "—")</td>
+                            <td><span class="status-badge @issue.Status?.ToLower().Replace(" ", "-")">@issue.Status</span></td>
+                            <td><a asp-controller="Home" asp-action="ReportDetails" asp-route-id="@issue.Id">View details</a></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>

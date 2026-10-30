@@ -1,0 +1,41 @@
+@{
+    ViewData["Title"] = "HostelFix | Pentagon Hostel";
+}
+<section class="campus-hero campus-hero-photo hf-home-hero">
+    <img class="campus-hero-image" src="/images/pentagon-hostel-home.jpg" alt="Pentagon Hostel building" />
+    <div class="hero-overlay"></div>
+    <div class="hero-content hf-home-hero-content">
+        <div class="hf-hero-identity">
+            <img src="/images/pentagon-crest.jpg" alt="Pentagon Hostel crest" />
+            <span>GHANA HOSTELS LIMITED <span class="hf-separator">•</span> PENTAGON HOSTEL</span>
+        </div>
+        <p class="hero-label">HOSTEL MAINTENANCE &amp; RESIDENT SUPPORT</p>
+        <h1>HOSTELFIX</h1>
+        <p class="hero-subtitle">A better hostel starts with us.</p>
+        <p class="hero-description">Report maintenance issues at Pentagon Hostel and follow them as the right team works toward a resolution.</p>
+        <a asp-controller="Home" asp-action="Report" asp-route-returnUrl="/Home/Report" class="report-button">REPORT AN ISSUE <span>→</span></a>
+        @if (User.Identity?.IsAuthenticated != true)
+        {
+            <p class="mt-3 text-white">Have a Pentagon Hostel account? <a class="text-white fw-semibold" asp-controller="Account" asp-action="Login" asp-route-accountType="Student">Sign in</a></p>
+        }
+        else if (User.IsInRole("Student"))
+        {
+            <p class="mt-3"><a class="text-white fw-semibold" asp-controller="Home" asp-action="MyReports">View my reports</a></p>
+        }
+    </div>
+    <div class="campus-photo-caption">PENTAGON HOSTEL · UNIVERSITY OF GHANA</div>
+</section>
+<section class="home-info hf-home-info">
+    <div class="info-card">
+        <h3>Report Quickly</h3>
+        <p>Submit a maintenance issue in a few simple steps.</p>
+    </div>
+    <div class="info-card">
+        <h3>Clear Locations</h3>
+        <p>Identify the block and location so the issue reaches the right team.</p>
+    </div>
+    <div class="info-card">
+        <h3>Track Progress</h3>
+        <p>Sign in to follow the status of reports submitted from your account.</p>
+    </div>
+</section>

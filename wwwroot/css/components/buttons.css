@@ -1,0 +1,485 @@
+/* ==================================================
+   CAMPUSFIX PREMIUM — SHARED BUTTON SYSTEM
+   Consistent sizing, alignment, accessibility,
+   and responsive behavior across all page views.
+   ================================================== */
+
+:where(
+    .report-button,
+    .admin-btn,
+    .view-btn,
+    .update-status-btn,
+    .delete-report-btn,
+    .login-button,
+    .admin-login-btn,
+    .reports-action
+) {
+    box-sizing: border-box;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 18px;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 650;
+    line-height: 1.25;
+    text-align: center;
+    text-decoration: none;
+    vertical-align: middle;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+        background-color 180ms ease,
+        color 180ms ease,
+        border-color 180ms ease,
+        box-shadow 180ms ease,
+        transform 180ms ease;
+}
+
+/* Keep the homepage call to action visually prominent. */
+.report-button {
+    min-height: 50px;
+    padding: 14px 24px;
+    border-radius: 12px;
+    font-size: 15px;
+}
+
+/* Normalize native buttons without changing their colors. */
+:where(
+    .admin-btn,
+    .view-btn,
+    .update-status-btn,
+    .delete-report-btn,
+    .login-button,
+    .admin-login-btn,
+    .reports-action
+):not(a) {
+    appearance: none;
+    -webkit-appearance: none;
+}
+
+/* Predictable inline forms and button alignment. */
+.admin-header-actions form,
+.danger-zone form {
+    margin: 0;
+}
+
+.admin-header-actions form {
+    display: flex;
+}
+
+.admin-header-actions form .admin-btn {
+    width: 100%;
+}
+
+/* Clear keyboard focus for links and buttons. */
+:where(
+    .report-button,
+    .admin-btn,
+    .view-btn,
+    .update-status-btn,
+    .delete-report-btn,
+    .login-button,
+    .admin-login-btn,
+    .reports-action
+):focus-visible {
+    outline: 3px solid rgba(197, 140, 0, 0.55);
+    outline-offset: 3px;
+}
+
+/* Make disabled controls visibly inactive. */
+:where(
+    .report-button,
+    .admin-btn,
+    .view-btn,
+    .update-status-btn,
+    .delete-report-btn,
+    .login-button,
+    .admin-login-btn,
+    .reports-action
+):disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+/* Comfortable touch targets and predictable wrapping on phones. */
+@media (max-width: 600px) {
+    :where(
+        .admin-btn,
+        .view-btn,
+        .update-status-btn,
+        .delete-report-btn,
+        .login-button,
+        .admin-login-btn,
+        .reports-action
+    ) {
+        min-height: 44px;
+        padding: 10px 14px;
+        font-size: 13px;
+        border-radius: 9px;
+    }
+
+    .report-button {
+        min-height: 46px;
+        padding: 12px 18px;
+        font-size: 14px;
+    }
+
+    .admin-header-actions {
+        gap: 10px;
+    }
+
+    .admin-header-actions > a,
+    .admin-header-actions > form {
+        min-width: 0;
+    }
+
+    .admin-header-actions .admin-btn {
+        padding-right: 8px;
+        padding-left: 8px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .reports-action {
+        max-width: 100%;
+    }
+}
+
+/* Respect users who prefer reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+    :where(
+        .report-button,
+        .admin-btn,
+        .view-btn,
+        .update-status-btn,
+        .delete-report-btn,
+        .login-button,
+        .admin-login-btn,
+        .reports-action
+    ) {
+        transition: none;
+    }
+}
+
+
+
+/* CampusFix finishing touches: selects, focus, and UG identity. */
+.manage-status-select,
+.reports-filter-form select,
+.reports-filter-form input,
+.manage-status-form select {
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1.45;
+    color: #26364a;
+}
+
+.manage-status-select,
+.manage-status-form select,
+.reports-filter-form select {
+    accent-color: #082b55;
+}
+
+.manage-status-select option,
+.manage-status-form select option,
+.reports-filter-form select option {
+    font-family: inherit;
+    font-size: 14px;
+}
+
+/* Remove the persistent browser-blue focus glow after mouse/touch clicks. */
+:where(
+    .manage-status-select,
+    .manage-status-form select,
+    .reports-filter-form select,
+    .reports-filter-form input
+):focus:not(:focus-visible) {
+    outline: none !important;
+    box-shadow: none !important;
+    border-color: #cbd5e1;
+}
+
+/* Keep keyboard navigation accessible, using CampusFix gold instead of blue. */
+:where(
+    .manage-status-select,
+    .manage-status-form select,
+    .reports-filter-form select,
+    .reports-filter-form input
+):focus-visible {
+    outline: 2px solid rgba(197, 140, 0, .7);
+    outline-offset: 2px;
+    box-shadow: none;
+}
+
+/* University of Ghana logo in a refined circular badge. */
+.report-icon.report-ug-badge {
+    width: 76px;
+    height: 76px;
+    min-width: 76px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    padding: 10px;
+    border-radius: 50%;
+    background: #fff;
+    border: 1px solid rgba(8, 43, 85, .12);
+    box-shadow: 0 8px 24px rgba(8, 43, 85, .12);
+}
+
+.report-icon.report-ug-badge img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+#recent-reports {
+    scroll-margin-top: 24px;
+}
+
+
+/* =========================================
+   REPORT FORM — CLEAN ACTION LAYOUT
+   ========================================= */
+
+.report-form {
+    display: flex;
+    flex-direction: column;
+}
+
+.report-form > .form-group:last-of-type {
+    margin-bottom: 24px;
+}
+
+/* Optional photo preview as a tidy attachment card. */
+#image-preview-container[hidden] {
+    display: none !important;
+}
+
+#image-preview-container:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    margin-top: 14px;
+    padding: 16px;
+    border: 1px solid rgba(8, 43, 85, .10);
+    border-radius: 16px;
+    background: #f8fafc;
+}
+
+#image-preview {
+    display: block;
+    width: 100%;
+    max-width: 420px;
+    max-height: 260px;
+    margin: 0 auto !important;
+    border-radius: 12px;
+    object-fit: contain;
+}
+
+/* Secondary action: compact, aligned beneath the preview. */
+#remove-image {
+    align-self: flex-end;
+    min-height: 38px;
+    padding: 8px 13px;
+    border: 1px solid #d9e1ec;
+    border-radius: 9px;
+    background: #fff;
+    color: #344054;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: none;
+}
+
+#remove-image:hover {
+    border-color: #c7d2e1;
+    background: #f0f4f9;
+    color: #082b55;
+}
+
+/* Primary action: consistent, full-width finish to the form. */
+.report-form > .submit-report {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 52px;
+    margin-top: 2px;
+    padding: 14px 22px;
+    border: 0;
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 750;
+    line-height: 1.3;
+    cursor: pointer;
+    transition: background-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.report-form > .submit-report:hover {
+    transform: translateY(-1px);
+}
+
+.report-form > .submit-report:active {
+    transform: translateY(0);
+}
+
+.report-form > .submit-report:focus-visible {
+    outline: 3px solid rgba(197, 140, 0, .55);
+    outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+    #image-preview-container:not([hidden]) {
+        padding: 12px;
+        border-radius: 13px;
+    }
+
+    #image-preview {
+        max-height: 220px;
+    }
+
+    #remove-image {
+        min-height: 40px;
+    }
+
+    .report-form > .submit-report {
+        min-height: 50px;
+        padding: 13px 16px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .report-form > .submit-report {
+        transition: none;
+    }
+}
+
+/* Admin login password visibility control */
+.password-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+
+.password-input-wrap input {
+    width: 100%;
+    padding-right: 68px;
+}
+
+.password-toggle {
+    position: absolute;
+    right: 10px;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #8a681c;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.password-toggle:hover {
+    color: #5e4510;
+}
+
+.password-toggle:focus-visible {
+    outline: 2px solid #b18a36;
+    outline-offset: 2px;
+}
+
+/* Admin login button — balanced with the login card */
+.admin-login-btn {
+    width: 100%;
+    min-height: 48px;
+    padding: 12px 20px;
+    margin-top: 8px;
+    border-radius: 10px;
+    font-size: 14px;
+    line-height: 1.2;
+}
+
+
+
+/* CampusFix admin login — refined UG identity and sign-in */
+.admin-login-card .admin-login-icon {
+    width: 86px;
+    height: 86px;
+    margin: 0 auto 22px;
+    padding: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 50%;
+    background: #fff;
+    border: 1px solid rgba(15, 23, 42, .10);
+    box-shadow: 0 3px 12px rgba(15, 23, 42, .07);
+}
+
+.admin-login-card .admin-login-icon img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: 50%;
+}
+
+.admin-login-card .section-label {
+    letter-spacing: 2px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.admin-login-card .admin-login-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 50px;
+    margin-top: 18px;
+    padding: 13px 20px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 650;
+    letter-spacing: .2px;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: box-shadow .18s ease, filter .18s ease, transform .18s ease;
+}
+
+.admin-login-card .admin-login-btn:hover {
+    filter: brightness(.96);
+    box-shadow: 0 5px 14px rgba(15, 23, 42, .10);
+}
+
+.admin-login-card .admin-login-btn:active {
+    transform: translateY(1px);
+}
+
+.admin-login-card .admin-login-btn:focus-visible {
+    outline: 3px solid rgba(7, 91, 59, .24);
+    outline-offset: 3px;
+}
+
+@media (max-width: 480px) {
+    .admin-login-card .admin-login-icon {
+        width: 76px;
+        height: 76px;
+        margin-bottom: 18px;
+    }
+}

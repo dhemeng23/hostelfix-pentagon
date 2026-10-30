@@ -1,0 +1,248 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
+using campusfix.Data;
+using campusfix.Models;
+
+namespace campusfix.Controllers;
+
+[Authorize(Roles = "PlatformAdmin,ChiefPorter")]
+public class AccountManagementController : Controller
+{
+    private readonly UserManager<HostelFixUser> _userManager;
+    private readonly RoleManager<IdentityRole> _roleManager;
+    private readonly HostelFixContext _context;
+
+    public AccountManagementController(
+        UserManager<HostelFixUser> userManager,
+        RoleManager<IdentityRole> roleManager,
+        HostelFixContext context)
+    {
+        _userManager = userManager;
+        _roleManager = roleManager;
+        _context = context;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Index()
+    {
+        var currentUser = await _userManager.GetUserAsync(User);
+        if (currentUser is null) return Challenge();
+
+        var usersQuery = _context.Users.AsNoTracking();
+        if (!User.IsInRole("PlatformAdmin"))
+            usersQuery = usersQuery.Where(u => u.HostelId == currentUser.HostelId);
+
+        // This count is taken from the same HostelFixContext used by Identity.
+        // It helps distinguish an empty account store from a display/filtering issue.
+        ViewBag.AccountStoreConnected = await _context.Database.CanConnectAsync();
+        if (ViewBag.AccountStoreConnected != true)
+        {
+            ViewBag.AccountStoreCount = 0;
+            return View(new ManageAccountsViewModel
+            {
+                Students = new List<ManagedAccountViewModel>(),
+                Staff = new List<ManagedAccountViewModel>()
+            });
+        }
+
+        ViewBag.AccountStoreCount = await usersQuery.CountAsync();
+        var users = await usersQuery.OrderBy(u => u.FullName).ToListAsync();
+        var studentAccounts = new List<ManagedAccountViewModel>();
+        var staffAccounts = new List<ManagedAccountViewModel>();
+
+        foreach (var user in users)
+        {
+            var roles = (await _userManager.GetRolesAsync(user)).ToArray();
+            var item = new ManagedAccountViewModel
+            {
+                Id = user.Id,
+                FullName = user.FullName,
+                Username = user.UserName ?? "",
+                Block = user.Block,
+                HostelId = user.HostelId,
+                IsActive = user.IsActive,
+                Roles = roles
+            };
+
+            if (roles.Contains("Student", StringComparer.OrdinalIgnoreCase))
+                studentAccounts.Add(item);
+            if (roles.Any(role => new[] { "Porter", "Staff", "Security", "ChiefPorter", "PlatformAdmin" }
+                    .Contains(role, StringComparer.OrdinalIgnoreCase)))
+                staffAccounts.Add(item);
+        }
+
+        return View(new ManageAccountsViewModel
+        {
+            Students = studentAccounts,
+            Staff = staffAccounts
+        });
+    }
+
+    [HttpGet]
+    public IActionResult Create()
+    {
+        ViewBag.Roles = User.IsInRole("PlatformAdmin")
+            ? new[] { "Student", "Porter", "Staff", "Security", "ChiefPorter" }
+            : new[] { "Student", "Porter", "Staff", "Security" };
+        return View(new CreateAccountViewModel());
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(CreateAccountViewModel model)
+    {
+        var allowedRoles = User.IsInRole("PlatformAdmin")
+            ? new[] { "Student", "Porter", "Staff", "Security", "ChiefPorter" }
+            : new[] { "Student", "Porter", "Staff", "Security" };
+
+        var canonicalRole = allowedRoles.FirstOrDefault(role =>
+            string.Equals(role, model.Role?.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (canonicalRole is null)
+            ModelState.AddModelError(nameof(model.Role), "Select a valid account role.");
+        else
+            model.Role = canonicalRole;
+
+        if (model.Role == "Porter" && string.IsNullOrWhiteSpace(model.Block))
+            ModelState.AddModelError(nameof(model.Block), "Assign a block or area to this Porter.");
+
+        if (model.Role is not ("Porter" or "Security"))
+            model.Block = null;
+
+        if (!ModelState.IsValid)
+        {
+            ViewBag.Roles = allowedRoles;
+            return View(model);
+        }
+
+        if (!await _roleManager.RoleExistsAsync(model.Role))
+        {
+            ModelState.AddModelError(nameof(model.Role), $"The role '{model.Role}' is not initialized yet. Restart HostelFix and try again.");
+            ViewBag.Roles = allowedRoles;
+            return View(model);
+        }
+
+        var creator = await _userManager.GetUserAsync(User);
+        if (creator is null) return Challenge();
+
+        var user = new HostelFixUser
+        {
+            UserName = model.Username.Trim(),
+            FullName = model.FullName.Trim(),
+            Block = string.IsNullOrWhiteSpace(model.Block) ? null : model.Block.Trim(),
+            HostelId = User.IsInRole("PlatformAdmin") ? "pentagon" : creator.HostelId,
+            IsActive = true
+        };
+
+        var createResult = await _userManager.CreateAsync(user, model.Password);
+        if (!createResult.Succeeded)
+        {
+            foreach (var error in createResult.Errors)
+                ModelState.AddModelError("", error.Description);
+            ViewBag.Roles = allowedRoles;
+            return View(model);
+        }
+
+        var roleResult = await _userManager.AddToRoleAsync(user, model.Role);
+        if (!roleResult.Succeeded)
+        {
+            await _userManager.DeleteAsync(user);
+            foreach (var error in roleResult.Errors)
+                ModelState.AddModelError("", error.Description);
+            ViewBag.Roles = allowedRoles;
+            return View(model);
+        }
+
+        TempData["AccountMessage"] = $"Account created for {user.FullName} ({model.Role}).";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(string id)
+    {
+        if (string.IsNullOrWhiteSpace(id)) return BadRequest();
+
+        var currentUser = await _userManager.GetUserAsync(User);
+        var target = await _userManager.FindByIdAsync(id);
+        if (currentUser is null || target is null) return NotFound();
+
+        if (currentUser.Id == target.Id)
+        {
+            TempData["AccountError"] = "You cannot delete the account you are currently using.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        if (!User.IsInRole("PlatformAdmin") && target.HostelId != currentUser.HostelId)
+            return Forbid();
+
+        var targetRoles = await _userManager.GetRolesAsync(target);
+        if (targetRoles.Contains("PlatformAdmin") && !User.IsInRole("PlatformAdmin"))
+            return Forbid();
+
+        if (targetRoles.Contains("PlatformAdmin"))
+        {
+            var platformAdmins = await _context.Users.ToListAsync();
+            var platformAdminCount = 0;
+            foreach (var account in platformAdmins)
+                if ((await _userManager.GetRolesAsync(account)).Contains("PlatformAdmin")) platformAdminCount++;
+            if (platformAdminCount <= 1)
+            {
+                TempData["AccountError"] = "The last Platform Admin account cannot be deleted.";
+                return RedirectToAction(nameof(Index));
+            }
+        }
+
+        var notifications = await _context.Notifications.Where(n => n.UserId == target.Id).ToListAsync();
+        _context.Notifications.RemoveRange(notifications);
+
+        var affectedIssues = await _context.Issues
+            .Where(i => i.SubmittedByUserId == target.Id || i.AssignedToUserId == target.Id ||
+                        i.AssignedByUserId == target.Id || i.VerifiedByUserId == target.Id)
+            .ToListAsync();
+        foreach (var issue in affectedIssues)
+        {
+            if (issue.SubmittedByUserId == target.Id) issue.SubmittedByUserId = null;
+            if (issue.AssignedByUserId == target.Id) issue.AssignedByUserId = null;
+            if (issue.VerifiedByUserId == target.Id) issue.VerifiedByUserId = null;
+            if (issue.AssignedToUserId == target.Id)
+            {
+                var previousStatus = issue.Status;
+                issue.AssignedToUserId = null;
+                issue.AssignedAt = null;
+                if (issue.Status is "Assigned" or "In Progress" or "Awaiting Verification")
+                {
+                    issue.Status = "Pending";
+                    _context.IssueStatusHistories.Add(new IssueStatusHistory
+                    {
+                        IssueId = issue.Id,
+                        PreviousStatus = previousStatus,
+                        NewStatus = "Pending",
+                        ChangedByUserId = currentUser.Id,
+                        ChangedAt = DateTime.UtcNow,
+                        Notes = "The assigned account was deleted; this report was returned to the unassigned queue."
+                    });
+                }
+            }
+            issue.UpdatedAt = DateTime.UtcNow;
+        }
+
+        var histories = await _context.IssueStatusHistories
+            .Where(h => h.ChangedByUserId == target.Id).ToListAsync();
+        foreach (var history in histories) history.ChangedByUserId = null;
+
+        await _context.SaveChangesAsync();
+        var deleteResult = await _userManager.DeleteAsync(target);
+        if (!deleteResult.Succeeded)
+        {
+            TempData["AccountError"] = "The account could not be deleted: " +
+                string.Join("; ", deleteResult.Errors.Select(e => e.Description));
+            return RedirectToAction(nameof(Index));
+        }
+
+        TempData["AccountMessage"] = $"Deleted account for {target.FullName}. Existing reports were preserved.";
+        return RedirectToAction(nameof(Index));
+    }
+}

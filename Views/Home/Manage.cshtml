@@ -1,0 +1,249 @@
+@model campusfix.Models.Issue
+
+@{
+    ViewData["Title"] = "Manage Report";
+}
+
+<div class="manage-page">
+    <div class="manage-header">
+        <div>
+            <span class="section-label">ADMIN / ISSUE MANAGEMENT</span>
+            <h1>Manage Report #@Model.Id</h1>
+            <p>Review and update this campus issue.</p>
+        </div>
+
+        <a asp-controller="Home" asp-action="Reports" class="admin-btn">
+            ← Back to Hostel Reports
+        </a>
+    </div>
+
+    <div class="manage-card">
+        <div class="manage-detail">
+            <span>ISSUE</span>
+            <h2>@Model.Title</h2>
+        </div>
+
+        <div class="manage-detail">
+            <span>CATEGORY</span>
+            <p>@(string.IsNullOrWhiteSpace(Model.Category) ? "Other" : Model.Category)</p>
+        </div>
+
+        <div class="manage-detail">
+            <span>LOCATION</span>
+            <p>@Model.Location</p>
+        </div>
+
+        <div class="manage-detail">
+            <span>DESCRIPTION</span>
+            <p>@Model.Description</p>
+        </div>
+
+        <div class="manage-detail">
+            <span>SUBMITTED</span>
+            <p>@(Model.CreatedAt?.ToLocalTime().ToString("dd MMM yyyy, h:mm tt") ?? "Date unavailable")</p>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(Model.ImagePath))
+        {
+            <div class="manage-detail">
+                <span>ATTACHED PHOTO</span>
+                <a href="@Model.ImagePath" target="_blank" rel="noopener noreferrer">
+                    <img src="@Model.ImagePath"
+                         alt="Photo attached to report @Model.Id"
+                         class="report-photo-preview" />
+                </a>
+            </div>
+        }
+
+        @if (TempData["AssignmentMessage"] is string assignmentMessage)
+        {
+            <div class="report-message" role="status">@assignmentMessage</div>
+        }
+
+        @if (User.IsInRole("PlatformAdmin") || User.IsInRole("ChiefPorter"))
+        {
+            <div class="manage-detail">
+                <span>ASSIGN RESPONSIBILITY</span>
+                <form asp-action="AssignIssue" method="post" class="manage-status-form">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+
+                    @if (((IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Assignees).Any())
+                    {
+                        <label for="assignee-search">Search staff or Porter</label>
+                    }
+                    else
+                    {
+                        <p class="text-muted">No active Porter, staff, or Security accounts match this hostel and block yet. Create or assign the relevant account first.</p>
+                    }
+                    <label for="assignee-search" class="visually-hidden">Search staff or Porter</label>
+                    <input id="assignee-search" type="search" class="form-control mb-2" placeholder="Type a name, role, or block..." autocomplete="off" />
+                    <select id="assignee-select" name="assignedToUserId" class="manage-status-select" required>
+                        <option value="">Select porter or staff</option>
+                        @foreach (var person in (IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Assignees)
+                        {
+                            <option value="@person.Value" selected="@(Model.AssignedToUserId == person.Value ? "selected" : null)">
+                                @person.Text
+                            </option>
+                        }
+                    </select>
+
+                    <input type="text" name="notes" maxlength="500"
+                           placeholder="Assignment note (optional)" />
+                    <button type="submit" class="update-status-btn">Assign Report</button>
+                </form>
+            </div>
+        }
+
+        <div class="manage-detail">
+            <span>ASSIGNED TO</span>
+            <p>@(string.IsNullOrWhiteSpace(Model.AssignedToUserId) ? "Not assigned yet" : Model.AssignedToUserId)</p>
+        </div>
+
+        @if (TempData["StatusMessage"] is string statusMessage)
+        {
+            <div class="report-message" role="status">@statusMessage</div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Model.CompletionNotes))
+        {
+            <div class="manage-detail">
+                <span>COMPLETION NOTES</span>
+                <p>@Model.CompletionNotes</p>
+            </div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Model.CompletionImagePath))
+        {
+            <div class="manage-detail">
+                <span>COMPLETION EVIDENCE</span>
+                <a href="@Model.CompletionImagePath" target="_blank" rel="noopener noreferrer">
+                    <img src="@Model.CompletionImagePath"
+                         alt="Completion evidence for report @Model.Id"
+                         class="report-photo-preview" />
+                </a>
+            </div>
+        }
+
+        <div class="manage-detail">
+            <span>CURRENT STATUS: @Model.Status</span>
+
+            <form asp-action="UpdateStatus" method="post"
+                  enctype="multipart/form-data" class="manage-status-form">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+
+                @if (User.IsInRole("PlatformAdmin") || User.IsInRole("ChiefPorter"))
+                {
+                    <select name="status" class="manage-status-select" required>
+                        @foreach (var option in new[] { "Assigned", "In Progress", "Awaiting Verification", "Done", "Returned for Rework" })
+                        {
+                            <option value="@option" selected="@(Model.Status == option ? "selected" : null)">@option</option>
+                        }
+                    </select>
+                }
+                else
+                {
+                    <select name="status" class="manage-status-select" required>
+                        @foreach (var option in new[] { "In Progress", "Awaiting Verification" })
+                        {
+                            <option value="@option" selected="@(Model.Status == option ? "selected" : null)">@option</option>
+                        }
+                    </select>
+                }
+
+                <label for="notes">Work notes</label>
+                <textarea id="notes" name="notes" maxlength="500" rows="3"
+                          placeholder="Describe work done, or explain why it needs rework..."></textarea>
+
+                @if (!User.IsInRole("PlatformAdmin") && !User.IsInRole("ChiefPorter"))
+                {
+                    <label for="completionImage">Completion photo (optional)</label>
+                    <input id="completionImage" type="file" name="completionImage"
+                           accept="image/jpeg,image/png,image/webp" />
+                    <small>JPEG, PNG or WebP. Maximum 5 MB.</small>
+                }
+
+                <button type="submit" class="update-status-btn">Save Update</button>
+            </form>
+        </div>
+
+        <div class="manage-detail hf-history-section">
+            <span>STATUS HISTORY</span>
+            <h2>Activity timeline</h2>
+            @{
+                var historyItems = ViewBag.StatusHistory as IEnumerable<dynamic>;
+            }
+            @if (historyItems == null || !historyItems.Any())
+            {
+                <p>No status history has been recorded for this report yet.</p>
+            }
+            else
+            {
+                <div class="hf-timeline">
+                    @foreach (var entry in historyItems)
+                    {
+                        <article class="hf-timeline-item">
+                            <div class="hf-timeline-marker"></div>
+                            <div class="hf-timeline-content">
+                                <div class="hf-timeline-top">
+                                    <strong>@(string.IsNullOrWhiteSpace((string?)entry.PreviousStatus) ? "Report created" : entry.PreviousStatus + " → " + entry.NewStatus)</strong>
+                                    <time>@(((DateTime)entry.ChangedAt).ToLocalTime().ToString("dd MMM yyyy, h:mm tt"))</time>
+                                </div>
+                                <p class="hf-timeline-actor">By @entry.ChangedBy</p>
+                                @if (!string.IsNullOrWhiteSpace((string?)entry.Notes))
+                                {
+                                    <p class="hf-timeline-notes">@entry.Notes</p>
+                                }
+                                @if (!string.IsNullOrWhiteSpace((string?)entry.EvidenceImagePath))
+                                {
+                                    <a href="@entry.EvidenceImagePath" target="_blank" rel="noopener noreferrer">
+                                        <img src="@entry.EvidenceImagePath" alt="Evidence for status update" class="report-photo-preview" />
+                                    </a>
+                                }
+                            </div>
+                        </article>
+                    }
+                </div>
+            }
+        </div>
+
+        @if (User.IsInRole("PlatformAdmin") || User.IsInRole("ChiefPorter"))
+        {
+        <div class="danger-zone">
+            <div>
+                <strong>Delete this report</strong>
+                <p>Permanently remove this report from HostelFix.</p>
+            </div>
+
+            <form asp-action="DeleteReport"
+                  method="post"
+                  onsubmit="return confirm('Are you sure you want to permanently delete this report?');">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <button type="submit" class="delete-report-btn">Delete Report</button>
+            </form>
+        </div>
+        }
+    </div>
+</div>
+
+<script>
+(() => {
+    const search = document.getElementById("assignee-search");
+    const select = document.getElementById("assignee-select");
+    if (!search || !select) return;
+    const original = Array.from(select.options).map(option => ({ value: option.value, text: option.text }));
+    search.addEventListener("input", () => {
+        const term = search.value.trim().toLowerCase();
+        const current = select.value;
+        select.innerHTML = "";
+        original.filter(option => !term || option.text.toLowerCase().includes(term) || option.value === "")
+            .forEach(option => {
+                const element = new Option(option.text, option.value);
+                if (option.value === current) element.selected = true;
+                select.add(element);
+            });
+    });
+})();
+</script>

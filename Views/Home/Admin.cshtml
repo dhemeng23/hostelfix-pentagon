@@ -1,0 +1,129 @@
+@model IEnumerable<campusfix.Models.Issue>
+
+@{
+    ViewData["Title"] = "HostelFix Dashboard";
+    var issues = Model?.ToList() ?? new List<campusfix.Models.Issue>();
+    var total = issues.Count;
+    var pending = issues.Count(i => i.Status == "Pending" || i.Status == "Submitted");
+    var assigned = issues.Count(i => i.Status == "Assigned");
+    var inProgress = issues.Count(i => i.Status == "In Progress");
+    var awaiting = issues.Count(i => i.Status == "Awaiting Verification");
+    var done = issues.Count(i => i.Status == "Done" || i.Status == "Resolved");
+    var rework = issues.Count(i => i.Status == "Returned for Rework");
+}
+
+<div class="admin-page hf-dashboard">
+    <div class="admin-header">
+        <div>
+            <span class="section-label">@((string?)ViewBag.DashboardScope ?? "HOSTEL OPERATIONS")</span>
+            <h1>@((string?)ViewBag.DashboardHeading ?? "HostelFix Dashboard")</h1>
+            <p>@((string?)ViewBag.DashboardDescription ?? "Track reports, coordinate repairs, and verify completed work.")</p>
+        </div>
+        <div class="admin-header-actions">
+            <a asp-controller="Home" asp-action="Reports" class="admin-btn">Open Hostel Reports</a>
+            <a href="#recent-reports" class="admin-btn">Recent Reports ↓</a>
+            @if (User.IsInRole("PlatformAdmin") || User.IsInRole("ChiefPorter"))
+            {
+                <a asp-controller="AccountManagement" asp-action="Index" class="admin-btn">Manage Accounts</a>
+            }
+
+        </div>
+    </div>
+
+    <div class="admin-stats hf-stats">
+        <a class="admin-stat hf-dashboard-stat-link" asp-controller="Home" asp-action="Reports">
+            <div class="stat-icon">#</div><div><span>Total Reports</span><strong>@total</strong></div>
+        </a>
+        <a class="admin-stat hf-dashboard-stat-link" asp-controller="Home" asp-action="Reports" asp-route-status="Pending">
+            <div class="stat-icon pending-icon">◷</div><div><span>Pending</span><strong>@pending</strong></div>
+        </a>
+        <a class="admin-stat hf-dashboard-stat-link" asp-controller="Home" asp-action="Reports" asp-route-status="Assigned">
+            <div class="stat-icon hf-assigned-icon">↗</div><div><span>Assigned</span><strong>@assigned</strong></div>
+        </a>
+        <a class="admin-stat hf-dashboard-stat-link" asp-controller="Home" asp-action="Reports" asp-route-status="In Progress">
+            <div class="stat-icon progress-icon">↻</div><div><span>In Progress</span><strong>@inProgress</strong></div>
+        </a>
+        <a class="admin-stat hf-dashboard-stat-link" asp-controller="Home" asp-action="Reports" asp-route-status="Awaiting Verification">
+            <div class="stat-icon hf-awaiting-icon">◷</div><div><span>Awaiting Check</span><strong>@awaiting</strong></div>
+        </a>
+        <a class="admin-stat hf-dashboard-stat-link" asp-controller="Home" asp-action="Reports" asp-route-status="Done">
+            <div class="stat-icon resolved-icon">✓</div><div><span>Done</span><strong>@done</strong></div>
+        </a>
+        <a class="admin-stat hf-dashboard-stat-link" asp-controller="Home" asp-action="Reports" asp-route-status="Returned for Rework">
+            <div class="stat-icon hf-rework-icon">!</div><div><span>Returned</span><strong>@rework</strong></div>
+        </a>
+    </div>
+
+    <div class="admin-section" id="recent-reports">
+        <div class="admin-section-header">
+            <div>
+                <span class="section-label">ISSUE MANAGEMENT</span>
+                <h2>Hostel Reports</h2>
+                <p class="hf-section-description">Review the latest reports and open an issue to manage its assignment or status.</p>
+            </div>
+            <span class="report-count">@total report@(total == 1 ? "" : "s")</span>
+        </div>
+
+        @if (!issues.Any())
+        {
+            <div class="empty-state">
+                <h3>No reports yet</h3>
+                <p>Newly reported hostel issues will appear here.</p>
+            </div>
+        }
+        else
+        {
+            <div class="admin-table-wrapper">
+                <table class="admin-table hf-table">
+                    <thead>
+                        <tr>
+                            <th>REPORT</th>
+                            <th>ISSUE</th>
+                            <th>BLOCK</th>
+                            <th>LOCATION</th>
+                            <th>SUBMITTED</th>
+                            <th>STATUS</th>
+                            <th>ASSIGNED ACCOUNT</th>
+                            <th>ACTION</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var issue in issues)
+                        {
+                            var statusClass = (issue.Status ?? "Pending").ToLowerInvariant().Replace(" ", "-");
+                            <tr>
+                                <td><span class="hf-reference">#@issue.Id</span></td>
+                                <td>
+                                    <strong>@issue.Title</strong>
+                                    <span class="hf-category">@(string.IsNullOrWhiteSpace(issue.Category) ? "Other" : issue.Category)</span>
+                                </td>
+                                <td>@(string.IsNullOrWhiteSpace(issue.Block) ? "—" : issue.Block)</td>
+                                <td>@issue.Location</td>
+                                <td>@(issue.CreatedAt?.ToLocalTime().ToString("dd MMM yyyy") ?? "—")</td>
+                                <td>
+                                    <span class="status-badge @statusClass">@issue.Status</span>
+                                </td>
+                                <td>
+                                    @if (string.IsNullOrWhiteSpace(issue.AssignedToUserId))
+                                    {
+                                        <span class="hf-unassigned">Unassigned</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="hf-user-id" title="@issue.AssignedToUserId">@issue.AssignedToUserId</span>
+                                    }
+                                </td>
+                                <td>
+                                    <a asp-controller="Home"
+                                       asp-action="Manage"
+                                       asp-route-id="@issue.Id"
+                                       class="view-btn">Manage →</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

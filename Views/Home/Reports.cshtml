@@ -1,0 +1,144 @@
+@model IEnumerable<campusfix.Models.Issue>
+
+@{
+    ViewData["Title"] = ViewBag.ReportHeading ?? "Hostel Reports";
+    var issues = Model?.ToList() ?? new List<campusfix.Models.Issue>();
+    var totalReports = (int?)ViewBag.TotalReports ?? issues.Count;
+    var pendingCount = (int?)ViewBag.PendingCount ?? 0;
+    var assignedCount = (int?)ViewBag.AssignedCount ?? 0;
+    var progressCount = (int?)ViewBag.ProgressCount ?? 0;
+    var awaitingCount = (int?)ViewBag.AwaitingCount ?? 0;
+    var doneCount = (int?)ViewBag.DoneCount ?? 0;
+    var returnedCount = (int?)ViewBag.ReturnedCount ?? 0;
+}
+
+<div class="reports-page hf-reports-page">
+    <section class="reports-header">
+        <div>
+            <span class="reports-eyebrow">HOSTELFIX · PENTAGON HOSTEL</span>
+            <h1>@(ViewBag.ReportHeading ?? "Hostel Reports")</h1>
+            <p>@(ViewBag.ReportDescription ?? "Review maintenance reports and follow each issue through to resolution.")</p>
+        </div>
+        <a asp-controller="Home" asp-action="Report" class="reports-action">
+            REPORT AN ISSUE <span>→</span>
+        </a>
+    </section>
+
+    <section class="report-stats hf-report-stats" aria-label="Report status summary">
+        <a class="report-stat-card hf-report-stat" asp-action="Reports">
+            <span class="stat-label">TOTAL REPORTS</span><strong>@totalReports</strong>
+        </a>
+        <a class="report-stat-card hf-report-stat" asp-action="Reports" asp-route-status="Pending">
+            <span class="stat-label">PENDING</span><strong>@pendingCount</strong>
+        </a>
+        <a class="report-stat-card hf-report-stat" asp-action="Reports" asp-route-status="Assigned">
+            <span class="stat-label">ASSIGNED</span><strong>@assignedCount</strong>
+        </a>
+        <a class="report-stat-card hf-report-stat" asp-action="Reports" asp-route-status="In Progress">
+            <span class="stat-label">IN PROGRESS</span><strong>@progressCount</strong>
+        </a>
+        <a class="report-stat-card hf-report-stat" asp-action="Reports" asp-route-status="Awaiting Verification">
+            <span class="stat-label">AWAITING CHECK</span><strong>@awaitingCount</strong>
+        </a>
+        <a class="report-stat-card hf-report-stat" asp-action="Reports" asp-route-status="Done">
+            <span class="stat-label">DONE</span><strong>@doneCount</strong>
+        </a>
+        <a class="report-stat-card hf-report-stat" asp-action="Reports" asp-route-status="Returned for Rework">
+            <span class="stat-label">RETURNED</span><strong>@returnedCount</strong>
+        </a>
+    </section>
+
+    <form method="get" asp-controller="Home" asp-action="Reports" class="reports-filter-form">
+        <div class="form-group">
+            <label for="search">Search reports</label>
+            <input id="search" type="search" name="search" value="@ViewBag.Search"
+                   placeholder="Search title, location, description or category" />
+        </div>
+        <div class="form-group">
+            <label for="status">Filter by status</label>
+            <select id="status" name="status">
+                <option value="">All statuses</option>
+                <option value="Pending" selected="@(ViewBag.Status == "Pending")">Pending</option>
+                <option value="Assigned" selected="@(ViewBag.Status == "Assigned")">Assigned</option>
+                <option value="In Progress" selected="@(ViewBag.Status == "In Progress")">In Progress</option>
+                <option value="Awaiting Verification" selected="@(ViewBag.Status == "Awaiting Verification")">Awaiting Check</option>
+                <option value="Done" selected="@(ViewBag.Status == "Done")">Done</option>
+                <option value="Returned for Rework" selected="@(ViewBag.Status == "Returned for Rework")">Returned</option>
+            </select>
+        </div>
+        <button type="submit" class="reports-action">FILTER REPORTS</button>
+        <a asp-controller="Home" asp-action="Reports" class="reports-action">CLEAR</a>
+    </form>
+
+    <section class="reports-panel">
+        <div class="reports-panel-header">
+            <div>
+                <span class="reports-eyebrow">ISSUE TRACKER</span>
+                <h2>@(User.IsInRole("Student") ? "Your Submissions" : User.IsInRole("Porter") ? "Your Block" : (User.IsInRole("Staff") || User.IsInRole("Security")) ? "Your Assigned Work" : "Reported Issues")</h2>
+            </div>
+            <span class="report-count">@ViewBag.FilteredCount @(ViewBag.ReportCountLabel ?? "reports")</span>
+        </div>
+
+        @if (!issues.Any())
+        {
+            <div class="empty-reports">
+                <h3>@(ViewBag.EmptyHeading ?? "No reports yet")</h3>
+                <p>@(ViewBag.EmptyDescription ?? "New maintenance reports will appear here.")</p>
+            </div>
+        }
+        else
+        {
+            <div class="reports-table-wrapper">
+                <table class="reports-table">
+                    <thead>
+                        <tr>
+                            <th>REF</th><th>ISSUE</th><th>CATEGORY</th><th>LOCATION</th>
+                            <th>SUBMITTED</th><th>STATUS</th><th>PHOTO</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var issue in issues)
+                        {
+                            <tr>
+                                <td class="report-id">#@issue.Id</td>
+                                <td class="report-title">@issue.Title</td>
+                                <td>@(string.IsNullOrWhiteSpace(issue.Category) ? "Other" : issue.Category)</td>
+                                <td><span class="location-text"><span class="location-dot"></span>@issue.Location</span></td>
+                                <td>@(issue.CreatedAt?.ToLocalTime().ToString("dd MMM yyyy") ?? "—")</td>
+                                <td><span class="status-badge @issue.Status?.ToLowerInvariant().Replace(" ", "-")">@issue.Status</span></td>
+                                <td>
+                                    @if (!string.IsNullOrWhiteSpace(issue.ImagePath))
+                                    {
+                                        <a class="report-photo-link" href="@issue.ImagePath" target="_blank" rel="noopener noreferrer"
+                                           aria-label="Open photo for report #@issue.Id">
+                                            <img class="report-photo-thumb" src="@issue.ImagePath"
+                                                 alt="Photo attached to report #@issue.Id" loading="lazy" decoding="async" />
+                                        </a>
+                                    }
+                                    else { <span class="report-no-photo">No photo</span> }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        @if ((int?)ViewBag.TotalPages > 1)
+        {
+            <nav class="reports-pagination" aria-label="Report pages">
+                @if ((int)ViewBag.Page > 1)
+                {
+                    <a class="reports-action" asp-action="Reports" asp-route-search="@ViewBag.Search"
+                       asp-route-status="@ViewBag.Status" asp-route-page="@((int)ViewBag.Page - 1)">Previous</a>
+                }
+                <span>Page @ViewBag.Page of @ViewBag.TotalPages</span>
+                @if ((int)ViewBag.Page < (int)ViewBag.TotalPages)
+                {
+                    <a class="reports-action" asp-action="Reports" asp-route-search="@ViewBag.Search"
+                       asp-route-status="@ViewBag.Status" asp-route-page="@((int)ViewBag.Page + 1)">Next</a>
+                }
+            </nav>
+        }
+    </section>
+</div>

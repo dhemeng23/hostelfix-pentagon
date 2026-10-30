@@ -1,0 +1,125 @@
+@model campusfix.Models.ManageAccountsViewModel
+@{
+    ViewData["Title"] = "Manage Accounts";
+    var accountStoreCount = ViewBag.AccountStoreCount is int count ? count : 0;
+}
+<div class="container py-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+        <div>
+            <h1 class="mb-1">Manage Accounts</h1>
+            <p class="text-muted mb-0">Browse and manage student and staff accounts separately.</p>
+        </div>
+        <a asp-controller="AccountManagement" asp-action="Create" class="btn btn-primary">Create Account</a>
+    </div>
+
+    @if (TempData["AccountMessage"] is string message)
+    {
+        <div class="alert alert-success" role="status">@message</div>
+    }
+    @if (TempData["AccountError"] is string error)
+    {
+        <div class="alert alert-danger" role="alert">@error</div>
+    }
+
+    <div class="hf-account-source-note" role="status">
+        <strong>Account database:</strong>
+        @if (ViewBag.AccountStoreConnected == true)
+        {
+            <span>Connected · @ViewBag.AccountStoreCount account records in this hostel's account store.</span>
+        }
+        else
+        {
+            <span class="text-danger">The configured account database could not be reached.</span>
+        }
+        @if (accountStoreCount == 0)
+        {
+            <p class="mb-0 mt-1">No accounts were found in this database. If accounts were created on another computer or hosting environment, that environment may be using a different database.</p>
+        }
+    </div>
+
+    <div class="mb-4">
+        <label for="account-search" class="form-label">Search all accounts</label>
+        <input id="account-search" type="search" class="form-control" placeholder="Search name, username, role, or block..." autocomplete="off" />
+    </div>
+
+    <section class="card shadow-sm border-0 mb-4 account-group" data-group="students">
+        <div class="card-header bg-white py-3"><h2 class="h4 mb-0">Students <span class="badge bg-secondary">@Model.Students.Count</span></h2></div>
+        <div class="card-body">
+            @if (!Model.Students.Any())
+            {
+                <p class="text-muted mb-0">No student accounts yet.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead><tr><th>Name</th><th>Username</th><th>Status</th><th>Actions</th></tr></thead>
+                        <tbody>
+                        @foreach (var account in Model.Students)
+                        {
+                            var searchText = string.Join(" ", new[] { account.FullName, account.Username, string.Join(" ", account.Roles), account.Block ?? "" });
+                            <tr class="account-row" data-search="@searchText">
+                                <td>@account.FullName</td><td>@account.Username</td>
+                                <td>@(account.IsActive ? "Active" : "Inactive")</td>
+                                <td>
+                                    <form asp-controller="AccountManagement" asp-action="Delete" method="post" onsubmit="return confirm('Delete this student account? Existing reports will be preserved.');">
+                                        @Html.AntiForgeryToken()<input type="hidden" name="id" value="@account.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </section>
+
+    <section class="card shadow-sm border-0 account-group" data-group="staff">
+        <div class="card-header bg-white py-3"><h2 class="h4 mb-0">Staff <span class="badge bg-secondary">@Model.Staff.Count</span></h2></div>
+        <div class="card-body">
+            @if (!Model.Staff.Any())
+            {
+                <p class="text-muted mb-0">No staff accounts yet.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Assigned area</th><th>Status</th><th>Actions</th></tr></thead>
+                        <tbody>
+                        @foreach (var account in Model.Staff)
+                        {
+                            var searchText = string.Join(" ", new[] { account.FullName, account.Username, string.Join(" ", account.Roles), account.Block ?? "" });
+                            <tr class="account-row" data-search="@searchText">
+                                <td>@account.FullName</td><td>@account.Username</td><td>@string.Join(", ", account.Roles)</td>
+                                <td>@(string.IsNullOrWhiteSpace(account.Block) ? "—" : account.Block)</td>
+                                <td>@(account.IsActive ? "Active" : "Inactive")</td>
+                                <td>
+                                    <form asp-controller="AccountManagement" asp-action="Delete" method="post" onsubmit="return confirm('Delete this staff account? Existing reports will be preserved.');">
+                                        @Html.AntiForgeryToken()<input type="hidden" name="id" value="@account.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </section>
+</div>
+<script>
+(() => {
+    const search = document.getElementById('account-search');
+    if (!search) return;
+    search.addEventListener('input', () => {
+        const term = search.value.trim().toLowerCase();
+        document.querySelectorAll('.account-row').forEach(row => {
+            row.hidden = !row.dataset.search.toLowerCase().includes(term);
+        });
+    });
+})();
+</script>

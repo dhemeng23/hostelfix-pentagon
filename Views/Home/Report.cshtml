@@ -1,0 +1,250 @@
+@{
+    ViewData["Title"] = "Report an Issue";
+
+    var titleValue = Context.Request.HasFormContentType
+        ? Context.Request.Form["Title"].ToString()
+        : "";
+
+    var selectedSite = Context.Request.HasFormContentType ? Context.Request.Form["site"].ToString() : "New Pent";
+    var selectedArea = Context.Request.HasFormContentType ? Context.Request.Form["area"].ToString() : "";
+    var selectedWing = Context.Request.HasFormContentType ? Context.Request.Form["wing"].ToString() : "";
+    var selectedFloor = Context.Request.HasFormContentType ? Context.Request.Form["floor"].ToString() : "";
+
+    var descriptionValue = Context.Request.HasFormContentType
+        ? Context.Request.Form["Description"].ToString()
+        : "";
+
+
+    var selectedCategory = ViewBag.SelectedCategory as string
+        ?? (Context.Request.HasFormContentType
+            ? Context.Request.Form["Category"].ToString()
+            : "");
+}
+
+<div class="report-page">
+    <div class="report-container">
+        <div class="report-header">
+            <div class="report-icon report-ug-badge report-crest-circle"><img src="~/images/pentagon-crest.jpg" alt="Pentagon Hostel crest" /></div>
+            <div class="hero-label">GHANA HOSTELS LIMITED · PENTAGON HOSTEL</div>
+            <h1>REPORT AN ISSUE</h1>
+            <p>
+                Tell us where the problem is in New Pent or Old Pent. We'll route it to the right team when an area Porter is configured.
+            </p>
+        </div>
+
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="report-message" role="alert">
+                Please correct the errors below and submit your report again.
+            </div>
+            @Html.ValidationSummary(false, "", new { @class = "validation-summary" })
+        }
+
+        <form method="post"
+              enctype="multipart/form-data"
+              class="report-form" id="issue-report-form" autocomplete="on">
+
+            @Html.AntiForgeryToken()
+
+            <div class="form-group">
+                <label for="Title">Issue Title</label>
+                <input id="Title"
+                       type="text"
+                       name="Title"
+                       value="@titleValue"
+                       placeholder="e.g. Leaking tap in Block A"
+                       maxlength="120"
+                       required />
+                @Html.ValidationMessage("Title")
+            </div>
+
+            <div class="form-group">
+                <label for="Category">Category</label>
+                <select id="Category" name="Category" required>
+                    <option value="">Select a category</option>
+                    @foreach (var category in new[]
+                    {
+                        "Electrical",
+                        "Plumbing",
+                        "Furniture",
+                        "Internet",
+                        "Cleaning",
+                        "Infrastructure",
+                        "Other"
+                    })
+                    {
+                        if (selectedCategory == category)
+                        {
+                            <option value="@category" selected>@category</option>
+                        }
+                        else
+                        {
+                            <option value="@category">@category</option>
+                        }
+                    }
+                </select>
+                @Html.ValidationMessage("Category")
+            </div>
+
+            <div class="form-group">
+                <label for="site">Pentagon site</label>
+                <select id="site" name="site" required>
+                    <option value="">Select New Pent or Old Pent</option>
+                    @foreach (var option in new[] { "New Pent", "Old Pent" })
+                    {
+                        <option value="@option" selected="@(selectedSite == option ? "selected" : null)">@option</option>
+                    }
+                </select>
+                @Html.ValidationMessage("site")
+            </div>
+
+            <div class="form-group">
+                <label for="area">Block / area</label>
+                <select id="area" name="area" required>
+                    <option value="">Select a block or area</option>
+                    @foreach (var option in new[] { "Block A", "Block B", "Block C", "Administration Block", "Kampala", "Dar Es Salaam", "Nairobi", "Addis Ababa" })
+                    {
+                        <option value="@option" selected="@(selectedArea == option ? "selected" : null)">@option</option>
+                    }
+                </select>
+                @Html.ValidationMessage("area")
+            </div>
+
+            <div class="form-group" id="wing-group">
+                <label for="wing">Wing</label>
+                <select id="wing" name="wing">
+                    <option value="">Select wing</option>
+                    @foreach (var option in new[] { "A Wing", "B Wing", "C Wing", "E Wing", "S Wing" })
+                    {
+                        <option value="@option" selected="@(selectedWing == option ? "selected" : null)">@option</option>
+                    }
+                </select>
+                @Html.ValidationMessage("wing")
+            </div>
+
+            <div class="form-group" id="floor-group">
+                <label for="floor">Floor</label>
+                <select id="floor" name="floor">
+                    <option value="">Select floor</option>
+                    @foreach (var option in new[] { "Ground Floor", "First Floor", "Second Floor", "Third Floor" })
+                    {
+                        <option value="@option" selected="@(selectedFloor == option ? "selected" : null)">@option</option>
+                    }
+                </select>
+                @Html.ValidationMessage("floor")
+            </div>
+
+            <div class="form-group">
+                <label for="Description">Description</label>
+                <textarea id="Description"
+                          name="Description"
+                          placeholder="Describe the issue..."
+                          rows="5"
+                          maxlength="3000"
+                          required>@descriptionValue</textarea>
+                @Html.ValidationMessage("Description")
+            </div>
+
+            <div class="form-group">
+                <label for="image">Attach a photo (optional)</label>
+                <input id="image"
+                       type="file"
+                       name="image"
+                       accept="image/jpeg,image/png,image/webp" />
+                <small>JPEG, PNG or WebP. Maximum file size: 5 MB.</small>
+                @Html.ValidationMessage("image")
+                <div id="image-preview-container" hidden>
+                    <img id="image-preview"
+                         alt="Selected image preview"
+                         style="display:block;max-width:100%;max-height:260px;margin-top:12px;border-radius:12px;" />
+                    <button type="button" id="remove-image" class="reports-action">
+                        Remove photo
+                    </button>
+                </div>
+            </div>
+
+            <button type="submit" class="submit-report">
+                SUBMIT REPORT <span>→</span>
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+(() => {
+    const area = document.getElementById("area");
+    const wingGroup = document.getElementById("wing-group");
+    const floorGroup = document.getElementById("floor-group");
+    const wing = document.getElementById("wing");
+    const floor = document.getElementById("floor");
+    if (!area || !wingGroup || !floorGroup || !wing || !floor) return;
+    function updateLocationFields() {
+        const needsDetails = ["Block A", "Block B", "Block C", "Administration Block"].includes(area.value);
+        wingGroup.hidden = !needsDetails;
+        floorGroup.hidden = !needsDetails;
+        wing.required = needsDetails;
+        floor.required = needsDetails;
+        if (!needsDetails) { wing.value = ""; floor.value = ""; }
+    }
+    area.addEventListener("change", updateLocationFields);
+    updateLocationFields();
+})();
+</script>
+
+<script>
+(() => {
+    const input = document.getElementById("image");
+    const container = document.getElementById("image-preview-container");
+    const preview = document.getElementById("image-preview");
+    const removeButton = document.getElementById("remove-image");
+
+    if (!input || !container || !preview || !removeButton) return;
+
+    let currentUrl = null;
+
+    function clearPreview() {
+        if (currentUrl) URL.revokeObjectURL(currentUrl);
+        currentUrl = null;
+        preview.removeAttribute("src");
+        container.hidden = true;
+    }
+
+    input.addEventListener("change", () => {
+        clearPreview();
+
+        const file = input.files && input.files[0];
+        if (!file) return;
+
+        const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+        if (!allowedTypes.includes(file.type) || file.size > 5 * 1024 * 1024) {
+            alert("Choose a JPEG, PNG or WebP image no larger than 5 MB.");
+            input.value = "";
+            return;
+        }
+
+        currentUrl = URL.createObjectURL(file);
+        preview.src = currentUrl;
+        container.hidden = false;
+    });
+
+    removeButton.addEventListener("click", () => {
+        input.value = "";
+        clearPreview();
+    });
+
+    // Browsers may restore a submitted form from the back-forward cache.
+    // Clear it only when returning through browser history; validation errors
+    // still preserve the user's entries because they are a normal page render.
+    window.addEventListener("pageshow", (event) => {
+        const navigation = performance.getEntriesByType("navigation")[0];
+        const returnedFromHistory = event.persisted || navigation?.type === "back_forward";
+
+        if (!returnedFromHistory) return;
+
+        const form = document.getElementById("issue-report-form");
+        if (form) form.reset();
+        clearPreview();
+    });
+})();
+</script>

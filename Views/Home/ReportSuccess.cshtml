@@ -1,0 +1,39 @@
+@{
+    ViewData["Title"] = "Report Submitted";
+    var reportId = ViewBag.ReportId is int id ? id : 0;
+    var reference = $"CF-{reportId:D6}";
+}
+
+<div class="report-page">
+    <div class="report-container">
+        <div class="report-header">
+            <div class="report-icon">✓</div>
+            <div class="hero-label">CAMPUSFIX • UNIVERSITY OF GHANA</div>
+            <h1>REPORT RECEIVED</h1>
+            <p>
+                Your report has been submitted successfully.
+                Keep your reference number for future follow-up.
+            </p>
+        </div>
+
+        <div class="report-message">
+            <strong>Submission confirmed</strong>
+            <p>Your report reference is:</p>
+            <h2>@reference</h2>
+        </div>
+
+        <div class="report-form">
+            <a asp-controller="Home"
+               asp-action="Reports"
+               class="submit-report">
+                VIEW CAMPUS REPORTS <span>→</span>
+            </a>
+
+            <a asp-controller="Home"
+               asp-action="Report"
+               class="reports-action">
+                SUBMIT ANOTHER REPORT
+            </a>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,115 @@
+@model campusfix.Models.Issue
+
+@{
+    ViewData["Title"] = "Report Details";
+}
+
+<div class="manage-page hf-my-reports">
+    <div class="manage-header">
+        <div>
+            <span class="section-label">HOSTELFIX · REPORT TRACKING</span>
+            <h1>Report #@Model.Id</h1>
+            <p>Follow the progress of your submitted issue.</p>
+        </div>
+        <a asp-controller="Home" asp-action="MyReports" class="admin-btn">← My Reports</a>
+    </div>
+
+    <div class="manage-card">
+        <div class="manage-detail">
+            <span>CURRENT STATUS</span>
+            <p><span class="status-badge @((Model.Status ?? "Pending").ToLowerInvariant().Replace(" ", "-"))">@Model.Status</span></p>
+        </div>
+        <div class="manage-detail">
+            <span>ISSUE</span>
+            <h2>@Model.Title</h2>
+        </div>
+        <div class="manage-detail">
+            <span>CATEGORY</span>
+            <p>@(string.IsNullOrWhiteSpace(Model.Category) ? "Other" : Model.Category)</p>
+        </div>
+        <div class="manage-detail">
+            <span>LOCATION</span>
+            <p>@Model.Location</p>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Model.Block))
+        {
+            <div class="manage-detail">
+                <span>BLOCK</span>
+                <p>@Model.Block</p>
+            </div>
+        }
+        <div class="manage-detail">
+            <span>DESCRIPTION</span>
+            <p>@Model.Description</p>
+        </div>
+        <div class="manage-detail">
+            <span>DATE SUBMITTED</span>
+            <p>@(Model.CreatedAt?.ToLocalTime().ToString("dd MMM yyyy, h:mm tt") ?? "Date unavailable")</p>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Model.ImagePath))
+        {
+            <div class="manage-detail">
+                <span>ORIGINAL PHOTO</span>
+                <a href="@Model.ImagePath" target="_blank" rel="noopener noreferrer">
+                    <img src="@Model.ImagePath" alt="Photo attached to your report" class="report-photo-preview" />
+                </a>
+            </div>
+        }
+        @if (!string.IsNullOrWhiteSpace(Model.CompletionNotes))
+        {
+            <div class="manage-detail">
+                <span>WORK UPDATE</span>
+                <p>@Model.CompletionNotes</p>
+            </div>
+        }
+        @if (!string.IsNullOrWhiteSpace(Model.CompletionImagePath))
+        {
+            <div class="manage-detail">
+                <span>COMPLETION EVIDENCE</span>
+                <a href="@Model.CompletionImagePath" target="_blank" rel="noopener noreferrer">
+                    <img src="@Model.CompletionImagePath" alt="Completion evidence for your report" class="report-photo-preview" />
+                </a>
+            </div>
+        }
+
+        <div class="manage-detail hf-history-section">
+            <span>STATUS HISTORY</span>
+            <h2>Activity timeline</h2>
+            @{
+                var historyItems = ViewBag.StatusHistory as IEnumerable<dynamic>;
+            }
+            @if (historyItems == null || !historyItems.Any())
+            {
+                <p>No status history has been recorded for this report yet.</p>
+            }
+            else
+            {
+                <div class="hf-timeline">
+                    @foreach (var entry in historyItems)
+                    {
+                        <article class="hf-timeline-item">
+                            <div class="hf-timeline-marker"></div>
+                            <div class="hf-timeline-content">
+                                <div class="hf-timeline-top">
+                                    <strong>@(string.IsNullOrWhiteSpace((string?)entry.PreviousStatus) ? "Report created" : entry.PreviousStatus + " → " + entry.NewStatus)</strong>
+                                    <time>@(((DateTime)entry.ChangedAt).ToLocalTime().ToString("dd MMM yyyy, h:mm tt"))</time>
+                                </div>
+                                <p class="hf-timeline-actor">By @entry.ChangedBy</p>
+                                @if (!string.IsNullOrWhiteSpace((string?)entry.Notes))
+                                {
+                                    <p class="hf-timeline-notes">@entry.Notes</p>
+                                }
+                                @if (!string.IsNullOrWhiteSpace((string?)entry.EvidenceImagePath))
+                                {
+                                    <a href="@entry.EvidenceImagePath" target="_blank" rel="noopener noreferrer">
+                                        <img src="@entry.EvidenceImagePath" alt="Evidence for this status update" class="report-photo-preview" />
+                                    </a>
+                                }
+                            </div>
+                        </article>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>

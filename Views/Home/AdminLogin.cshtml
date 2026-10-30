@@ -1,0 +1,66 @@
+@{
+    ViewData["Title"] = "Admin Login";
+}
+
+<div class="admin-login-page">
+    <div class="admin-login-card">
+        <div class="admin-login-icon">
+            <img src="/images/ug-logo.png" alt="University of Ghana logo" />
+        </div>
+        <span class="section-label">CAMPUSFIX</span>
+        <h1>Admin Login</h1>
+        <p>Sign in to manage reported campus issues.</p>
+
+        <form asp-action="AdminLogin" method="post">
+            @Html.AntiForgeryToken()
+
+            <div class="login-field">
+                <label for="username">Username</label>
+                <input id="username" type="text" name="username"
+                       placeholder="Enter admin username" required
+                       autocomplete="username" />
+            </div>
+
+            <div class="login-field">
+                <label for="password">Password</label>
+                <div class="password-input-wrap">
+                    <input id="password" type="password" name="password"
+                           placeholder="Enter password" required
+                           autocomplete="current-password" />
+                    <button type="button"
+                            class="password-toggle"
+                            id="toggle-password"
+                            aria-controls="password"
+                            aria-pressed="false">
+                        Show
+                    </button>
+                </div>
+            </div>
+
+            @if (ViewBag.Error != null)
+            {
+                <div class="login-error" role="alert">@ViewBag.Error</div>
+            }
+
+            <button type="submit" class="admin-login-btn">Sign In →</button>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const password = document.getElementById("password");
+            const toggle = document.getElementById("toggle-password");
+
+            if (!password || !toggle) return;
+
+            toggle.addEventListener("click", () => {
+                const showing = password.type === "text";
+                password.type = showing ? "password" : "text";
+                toggle.textContent = showing ? "Show" : "Hide";
+                toggle.setAttribute("aria-pressed", String(!showing));
+            });
+        })();
+    </script>
+}
