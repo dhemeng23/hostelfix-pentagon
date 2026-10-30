@@ -6,7 +6,7 @@ namespace campusfix.Data;
 
 public class HostelFixContext : IdentityDbContext<HostelFixUser>
 {
-    public HostelFixContext(DbContextOptions<HostelFixContext> options)
+    public HostelFixContext(DbContextOptions options)
         : base(options)
     {
     }

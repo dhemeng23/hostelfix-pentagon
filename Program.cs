@@ -10,19 +10,45 @@ using campusfix.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Render (or another host) can supply a persistent SQLite connection string
-// without committing credentials or machine-specific paths to source control.
-var hostelFixConnectionString =
-    builder.Configuration["HOSTELFIX_CONNECTION_STRING"]
-    ?? builder.Configuration.GetConnectionString("HostelFix")
-    ?? "Data Source=hostelfix-pentagon.db";
+// SQLite remains the default for local development. Production can opt into
+// PostgreSQL without changing or migrating either existing local SQLite database.
+var databaseProvider = builder.Configuration["HOSTELFIX_DATABASE_PROVIDER"];
+var usePostgreSql =
+    string.Equals(databaseProvider, "PostgreSQL", StringComparison.OrdinalIgnoreCase) ||
+    !string.IsNullOrWhiteSpace(builder.Configuration["HOSTELFIX_POSTGRES_CONNECTION_STRING"]) ||
+    !string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("HostelFixPostgres")) ||
+    !string.IsNullOrWhiteSpace(builder.Configuration["DATABASE_URL"]);
 
-builder.Services.AddDbContext<HostelFixContext>(options =>
-    options.UseSqlite(hostelFixConnectionString));
+if (usePostgreSql)
+{
+    var postgresConnectionString = PostgresConnectionString.Resolve(builder.Configuration);
 
-builder.Services.AddIdentity<HostelFixUser, IdentityRole>()
-    .AddEntityFrameworkStores<HostelFixContext>()
-    .AddDefaultTokenProviders();
+    builder.Services.AddDbContext<PostgresHostelFixContext>(options =>
+        options.UseNpgsql(postgresConnectionString));
+
+    // Existing controllers continue to depend on HostelFixContext. The actual
+    // runtime context remains PostgresHostelFixContext so EF selects its own migrations.
+    builder.Services.AddScoped<HostelFixContext>(services =>
+        services.GetRequiredService<PostgresHostelFixContext>());
+
+    builder.Services.AddIdentity<HostelFixUser, IdentityRole>()
+        .AddEntityFrameworkStores<PostgresHostelFixContext>()
+        .AddDefaultTokenProviders();
+}
+else
+{
+    var sqliteConnectionString =
+        builder.Configuration["HOSTELFIX_CONNECTION_STRING"]
+        ?? builder.Configuration.GetConnectionString("HostelFix")
+        ?? "Data Source=hostelfix-pentagon.db";
+
+    builder.Services.AddDbContext<HostelFixContext>(options =>
+        options.UseSqlite(sqliteConnectionString));
+
+    builder.Services.AddIdentity<HostelFixUser, IdentityRole>()
+        .AddEntityFrameworkStores<HostelFixContext>()
+        .AddDefaultTokenProviders();
+}
 
 builder.Services.AddControllersWithViews();
 
@@ -132,7 +158,8 @@ builder.Services.AddRateLimiter(options =>
 });
 
 var uploadDirectory =
-    builder.Configuration["CampusFix:UploadDirectory"]
+    builder.Configuration["HOSTELFIX_UPLOAD_DIRECTORY"]
+    ?? builder.Configuration["CampusFix:UploadDirectory"]
     ?? Path.Combine(
         builder.Environment.WebRootPath
             ?? Path.Combine(builder.Environment.ContentRootPath, "wwwroot"),

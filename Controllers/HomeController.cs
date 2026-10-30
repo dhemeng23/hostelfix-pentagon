@@ -47,7 +47,8 @@ public class HomeController : Controller
     {
         _context = context;
         _uploadDirectory =
-            configuration["CampusFix:UploadDirectory"]
+            configuration["HOSTELFIX_UPLOAD_DIRECTORY"]
+            ?? configuration["CampusFix:UploadDirectory"]
             ?? Path.Combine(
                 environment.WebRootPath
                     ?? Path.Combine(environment.ContentRootPath, "wwwroot"),
