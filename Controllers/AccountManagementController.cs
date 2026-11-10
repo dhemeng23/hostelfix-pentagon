@@ -59,7 +59,8 @@ public class AccountManagementController : Controller
             {
                 Id = user.Id,
                 FullName = user.FullName,
-                Username = user.UserName ?? "",
+                Email = user.Email ?? user.UserName ?? "",
+                PhoneNumber = user.PhoneNumber,
                 Block = user.Block,
                 HostelId = user.HostelId,
                 IsActive = user.IsActive,
@@ -106,6 +107,24 @@ public class AccountManagementController : Controller
 
         var workerJobTypes = new[] { "Security", "Cleaner", "Plumber", "Carpenter", "Electrician", "General Attendant" };
 
+        var email = model.Email?.Trim() ?? string.Empty;
+        if (!string.IsNullOrWhiteSpace(email) &&
+            (await _userManager.FindByEmailAsync(email) is not null ||
+             await _userManager.FindByNameAsync(email) is not null))
+            ModelState.AddModelError(nameof(model.Email), "An account already uses this email address.");
+
+        var phoneNumber = string.IsNullOrWhiteSpace(model.PhoneNumber) ? null : model.PhoneNumber.Trim();
+        if (phoneNumber is not null && !IsValidPhone(phoneNumber))
+            ModelState.AddModelError(nameof(model.PhoneNumber), "Enter a valid mobile number.");
+        else if (phoneNumber is not null)
+        {
+            var existingPhoneUsers = await _userManager.Users
+                .Where(user => user.PhoneNumber != null)
+                .ToListAsync();
+            if (existingPhoneUsers.Any(user => NormalizePhone(user.PhoneNumber!) == NormalizePhone(phoneNumber)))
+                ModelState.AddModelError(nameof(model.PhoneNumber), "An account already uses this phone number.");
+        }
+
         if ((model.Role == "Student" || model.Role == "Porter") && string.IsNullOrWhiteSpace(model.Block))
             ModelState.AddModelError(nameof(model.Block), "Assign a block or area to this account.");
 
@@ -145,7 +164,11 @@ public class AccountManagementController : Controller
 
         var user = new HostelFixUser
         {
-            UserName = model.Username.Trim(),
+            UserName = email,
+            Email = email,
+            PhoneNumber = phoneNumber,
+            EmailConfirmed = false,
+            PhoneNumberConfirmed = false,
             FullName = model.FullName.Trim(),
             Block = string.IsNullOrWhiteSpace(model.Block) ? null : model.Block.Trim(),
             JobType = model.JobType,
@@ -174,6 +197,20 @@ public class AccountManagementController : Controller
 
         TempData["AccountMessage"] = $"Account created for {user.FullName} ({model.Role}).";
         return RedirectToAction(nameof(Index));
+    }
+
+    private static bool IsValidPhone(string value)
+    {
+        var digits = new string(value.Where(char.IsDigit).ToArray());
+        return digits.Length >= 7 && digits.Length <= 15;
+    }
+
+    private static string NormalizePhone(string value)
+    {
+        var digits = new string(value.Where(char.IsDigit).ToArray());
+        if (digits.StartsWith("00")) digits = digits[2..];
+        if (digits.Length == 10 && digits.StartsWith("0")) digits = "233" + digits[1..];
+        return digits;
     }
 
     [HttpPost]

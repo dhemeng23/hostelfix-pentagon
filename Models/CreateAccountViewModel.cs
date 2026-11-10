@@ -10,9 +10,14 @@ public class CreateAccountViewModel
     public string FullName { get; set; } = "";
 
     [Required]
-    [StringLength(50, MinimumLength = 3)]
-    [Display(Name = "Username")]
-    public string Username { get; set; } = "";
+    [EmailAddress]
+    [StringLength(256)]
+    [Display(Name = "Email address")]
+    public string Email { get; set; } = "";
+
+    [StringLength(32)]
+    [Display(Name = "Phone number (optional)")]
+    public string? PhoneNumber { get; set; }
 
     [Required]
     [StringLength(100, MinimumLength = 8)]

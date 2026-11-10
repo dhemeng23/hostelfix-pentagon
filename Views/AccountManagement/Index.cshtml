@@ -39,7 +39,7 @@
 
     <div class="mb-4">
         <label for="account-search" class="form-label">Search all accounts</label>
-        <input id="account-search" type="search" class="form-control" placeholder="Search name, username, role, or block..." autocomplete="off" />
+        <input id="account-search" type="search" class="form-control" placeholder="Search name, email, phone, role, or block..." autocomplete="off" />
     </div>
 
     <section class="card shadow-sm border-0 mb-4 account-group" data-group="students">
@@ -53,13 +53,13 @@
             {
                 <div class="table-responsive">
                     <table class="table align-middle">
-                        <thead><tr><th>Name</th><th>Username</th><th>Status</th><th>Actions</th></tr></thead>
+                        <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Status</th><th>Actions</th></tr></thead>
                         <tbody>
                         @foreach (var account in Model.Students)
                         {
-                            var searchText = string.Join(" ", new[] { account.FullName, account.Username, string.Join(" ", account.Roles), account.Block ?? "" });
+                            var searchText = string.Join(" ", new[] { account.FullName, account.Email, account.PhoneNumber ?? "", string.Join(" ", account.Roles), account.Block ?? "" });
                             <tr class="account-row" data-search="@searchText">
-                                <td>@account.FullName</td><td>@account.Username</td>
+                                <td>@account.FullName</td><td>@account.Email</td><td>@(account.PhoneNumber ?? "—")</td>
                                 <td>@(account.IsActive ? "Active" : "Inactive")</td>
                                 <td>
                                     <form asp-controller="AccountManagement" asp-action="Delete" method="post" onsubmit="return confirm('Delete this student account? Existing reports will be preserved.');">
@@ -87,13 +87,13 @@
             {
                 <div class="table-responsive">
                     <table class="table align-middle">
-                        <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Assigned area</th><th>Status</th><th>Actions</th></tr></thead>
+                        <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Assigned area</th><th>Status</th><th>Actions</th></tr></thead>
                         <tbody>
                         @foreach (var account in Model.Staff)
                         {
-                            var searchText = string.Join(" ", new[] { account.FullName, account.Username, string.Join(" ", account.Roles), account.Block ?? "" });
+                            var searchText = string.Join(" ", new[] { account.FullName, account.Email, account.PhoneNumber ?? "", string.Join(" ", account.Roles), account.Block ?? "" });
                             <tr class="account-row" data-search="@searchText">
-                                <td>@account.FullName</td><td>@account.Username</td><td>@string.Join(", ", account.Roles)</td>
+                                <td>@account.FullName</td><td>@account.Email</td><td>@(account.PhoneNumber ?? "—")</td><td>@string.Join(", ", account.Roles)</td>
                                 <td>@(string.IsNullOrWhiteSpace(account.Block) ? "—" : account.Block)</td>
                                 <td>@(account.IsActive ? "Active" : "Inactive")</td>
                                 <td>

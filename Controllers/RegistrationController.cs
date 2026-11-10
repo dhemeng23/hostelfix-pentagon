@@ -89,8 +89,14 @@ public class RegistrationController : Controller
             return View("Register", model);
         }
 
-        var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
         bool isEmail = IsValidEmail(contact);
+        if (!isEmail && !isDevelopment && !IsSmsConfigured())
+        {
+            ModelState.AddModelError("", "Phone verification is not set up yet. Use the email address on your Pentagon Hostel record.");
+            return View("Register", model);
+        }
+
+        var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
         var canonicalContact = registeredUser is null
             ? demoRecord!.Contact.Trim()
             : isEmail
@@ -512,6 +518,17 @@ public class RegistrationController : Controller
         using var response = await _httpClientFactory.CreateClient().SendAsync(request);
         if (!response.IsSuccessStatusCode)
             throw new InvalidOperationException("The SMS provider rejected the verification message.");
+    }
+
+    private bool IsSmsConfigured()
+    {
+        string accountSid = _configuration["Sms:TwilioAccountSid"] ?? "";
+        string authToken = _configuration["Sms:TwilioAuthToken"] ?? "";
+        string messagingServiceSid = _configuration["Sms:TwilioMessagingServiceSid"] ?? "";
+        string from = _configuration["Sms:TwilioFrom"] ?? "";
+        return !string.IsNullOrWhiteSpace(accountSid) &&
+            !string.IsNullOrWhiteSpace(authToken) &&
+            (!string.IsNullOrWhiteSpace(messagingServiceSid) || !string.IsNullOrWhiteSpace(from));
     }
 
     private static bool ContactsMatch(string registered, string supplied)
