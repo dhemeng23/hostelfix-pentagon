@@ -4462,3 +4462,100 @@ button[type="submit"]:hover {
     .hf-login-field .form-control,
     .hf-login-submit { transition: none !important; }
 }
+
+/* HostelFix registration additions */
+.hf-registration-return {
+    margin: 20px 0 0;
+    text-align: center;
+    color: var(--hf-muted, #777);
+    font-size: 13px;
+}
+
+.hf-registration-return a {
+    color: var(--hf-gold, #b58b45);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.hf-registration-return a:hover {
+    text-decoration: underline;
+}
+
+.hf-registration-identity {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    margin: 0 0 24px;
+    padding: 4px 16px;
+    border: 1px solid rgba(181, 139, 69, .25);
+    border-radius: 12px;
+    background: rgba(181, 139, 69, .055);
+}
+
+.hf-registration-identity > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 13px 0;
+    border-bottom: 1px solid rgba(128, 128, 128, .15);
+}
+
+.hf-registration-identity > div:last-child {
+    border-bottom: 0;
+}
+
+.hf-registration-identity span {
+    color: #8a8176;
+    font-size: 12px;
+}
+
+.hf-registration-identity strong {
+    color: inherit;
+    font-size: 13px;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.hf-registration-identity .hf-verified-label {
+    color: #268354;
+}
+
+.hf-demo-notice {
+    margin-bottom: 22px;
+    padding: 16px;
+    border: 1px solid rgba(181, 139, 69, .4);
+    border-radius: 12px;
+    background: rgba(181, 139, 69, .08);
+    text-align: center;
+}
+
+.hf-demo-notice strong {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 13px;
+}
+
+.hf-demo-notice p {
+    margin-bottom: 12px;
+    font-size: 12px;
+}
+
+.hf-demo-code {
+    margin: 8px 0;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 9px;
+}
+
+.hf-demo-notice small {
+    font-size: 11px;
+    opacity: .75;
+}
+
+.hf-otp-input {
+    text-align: center;
+    font-size: 23px !important;
+    font-weight: 700;
+    letter-spacing: 9px;
+}

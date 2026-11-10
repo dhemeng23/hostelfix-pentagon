@@ -1,0 +1,73 @@
+@model campusfix.Models.RegistrationStartViewModel
+
+@{
+    ViewData["Title"] = "Create Account";
+    Layout = "_Layout";
+}
+
+<section class="hf-login-page">
+    <div class="hf-login-shell">
+        <div class="hf-login-brand">
+            <img src="~/images/pentagon-crest.jpg" alt="Pentagon Hostel crest" />
+            <div>
+                <span class="hf-login-company">GHANA HOSTELS LIMITED</span>
+                <span class="hf-login-product">HOSTELFIX · PENTAGON HOSTEL</span>
+            </div>
+        </div>
+
+        <div class="hf-login-card">
+            <div class="hf-login-heading">
+                <span class="hf-login-eyebrow">GET STARTED</span>
+                <h1>Create your account</h1>
+                <p>Create a student account with your email address. We’ll send you a verification code.</p>
+            </div>
+
+            <div asp-validation-summary="ModelOnly" class="hf-login-validation" role="alert"></div>
+
+            <form asp-controller="Registration" asp-action="Start" method="post" class="hf-login-form">
+                @Html.AntiForgeryToken()
+
+                <div class="hf-login-field">
+                    <label asp-for="FullName"></label>
+                    <input asp-for="FullName"
+                           class="form-control"
+                           placeholder="Enter your full name"
+                           autocomplete="name"
+                           required
+                           autofocus />
+                    <span asp-validation-for="FullName" class="text-danger"></span>
+                </div>
+
+                <div class="hf-login-field">
+                    <label asp-for="Contact">Email address</label>
+                    <input asp-for="Contact"
+                           class="form-control"
+                           placeholder="you@example.com"
+                           autocomplete="email" inputmode="email"
+                           required
+                           />
+                    <span asp-validation-for="Contact" class="text-danger"></span>
+                </div>
+
+                <button type="submit" class="hf-login-submit">
+                    Continue <span aria-hidden="true">→</span>
+                </button>
+            </form>
+
+            <p class="hf-login-access-note">
+                Public registration creates a Student account. Hostel staff accounts are created by an administrator.
+            </p>
+
+            <p class="hf-registration-return">
+                Already have an account?
+                <a asp-controller="Account" asp-action="Login">Sign in</a>
+            </p>
+        </div>
+
+        <p class="hf-login-footer">GHANA HOSTELS LIMITED</p>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

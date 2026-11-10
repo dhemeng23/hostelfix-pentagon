@@ -383,7 +383,7 @@ public class HomeController : Controller
     }
 
     // HOSTEL REPORTS
-    [Authorize(Roles = "Student,Porter,ChiefPorter,Staff,Security,PlatformAdmin")]
+    [Authorize(Roles = "Student,Porter,ChiefPorter,Staff,Worker,HostelAdministrator")]
     [HttpGet]
     public IActionResult Reports(string? search, string? status, int page = 1)
     {
@@ -396,9 +396,7 @@ public class HomeController : Controller
 
         var query = _context.Issues.AsNoTracking();
 
-        // Platform administrators retain global access. All other roles are hostel-scoped.
-        if (!User.IsInRole("PlatformAdmin"))
-            query = query.Where(issue => issue.HostelId == user.HostelId);
+        query = query.Where(issue => issue.HostelId == user.HostelId);
 
         if (User.IsInRole("Student"))
         {
@@ -409,7 +407,7 @@ public class HomeController : Controller
             ViewBag.EmptyDescription = "When you report an issue, its status and progress will appear here.";
             ViewBag.ReportCountLabel = "Your reports";
         }
-        else if (User.IsInRole("Porter") && !User.IsInRole("ChiefPorter"))
+        else if (User.IsInRole("Porter") && !User.IsInRole("ChiefPorter") && !User.IsInRole("HostelAdministrator"))
         {
             query = query.Where(issue => issue.Block == user.Block);
             ViewBag.ReportHeading = "Block Reports";
@@ -418,8 +416,8 @@ public class HomeController : Controller
             ViewBag.EmptyDescription = "Reports for your assigned block will appear here.";
             ViewBag.ReportCountLabel = "Block reports";
         }
-        else if ((User.IsInRole("Staff") || User.IsInRole("Security")) &&
-                 !User.IsInRole("ChiefPorter"))
+        else if ((User.IsInRole("Staff") || User.IsInRole("Worker")) &&
+                 !User.IsInRole("ChiefPorter") && !User.IsInRole("HostelAdministrator"))
         {
             query = query.Where(issue => issue.AssignedToUserId == user.Id);
             ViewBag.ReportHeading = "Assigned Reports";
@@ -428,7 +426,7 @@ public class HomeController : Controller
             ViewBag.EmptyDescription = "Newly assigned maintenance reports will appear here.";
             ViewBag.ReportCountLabel = "Assigned reports";
         }
-        else if (User.IsInRole("ChiefPorter"))
+        else if (User.IsInRole("ChiefPorter") || User.IsInRole("HostelAdministrator"))
         {
             ViewBag.ReportHeading = "Hostel Reports";
             ViewBag.ReportDescription = "Oversee maintenance reports submitted across your hostel.";
@@ -438,11 +436,11 @@ public class HomeController : Controller
         }
         else
         {
-            ViewBag.ReportHeading = "All Hostel Reports";
-            ViewBag.ReportDescription = "View and oversee maintenance reports across the platform.";
+            ViewBag.ReportHeading = "Hostel Reports";
+            ViewBag.ReportDescription = "Oversee maintenance reports submitted across your hostel.";
             ViewBag.EmptyHeading = "No reports have been submitted";
-            ViewBag.EmptyDescription = "New maintenance reports will appear here.";
-            ViewBag.ReportCountLabel = "All reports";
+            ViewBag.EmptyDescription = "Reports submitted within your hostel will appear here.";
+            ViewBag.ReportCountLabel = "Hostel reports";
         }
 
         // Summary figures mirror the operational dashboard.
@@ -502,7 +500,7 @@ public class HomeController : Controller
     }
 
     // STUDENT REPORTS
-    [Authorize(Roles = "Student")]
+    [Authorize]
     [HttpGet]
     public async Task<IActionResult> MyReports()
     {
@@ -523,7 +521,7 @@ public class HomeController : Controller
     }
 
     // HOSTELFIX STAFF DASHBOARD
-    [Authorize(Roles = "PlatformAdmin,ChiefPorter,Porter,Staff,Security")]
+    [Authorize(Roles = "HostelAdministrator,ChiefPorter,Porter,Staff,Worker")]
     public async Task<IActionResult> Admin()
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -534,17 +532,16 @@ public class HomeController : Controller
 
         var query = _context.Issues.AsQueryable();
 
-        if (!User.IsInRole("PlatformAdmin"))
-            query = query.Where(issue => issue.HostelId == user.HostelId);
+        query = query.Where(issue => issue.HostelId == user.HostelId);
 
         if (User.IsInRole("Porter") &&
             !User.IsInRole("ChiefPorter") &&
-            !User.IsInRole("PlatformAdmin"))
+            !User.IsInRole("HostelAdministrator"))
             query = query.Where(issue => issue.Block == user.Block);
 
-        if ((User.IsInRole("Staff") || User.IsInRole("Security")) &&
+        if ((User.IsInRole("Staff") || User.IsInRole("Worker")) &&
             !User.IsInRole("ChiefPorter") &&
-            !User.IsInRole("PlatformAdmin"))
+            !User.IsInRole("HostelAdministrator"))
             query = query.Where(issue => issue.AssignedToUserId == user.Id);
 
         var issues = await query
@@ -552,11 +549,11 @@ public class HomeController : Controller
             .OrderByDescending(issue => issue.Id)
             .ToListAsync();
 
-        if (User.IsInRole("PlatformAdmin"))
+        if (User.IsInRole("HostelAdministrator"))
         {
-            ViewBag.DashboardHeading = "Platform Operations Dashboard";
-            ViewBag.DashboardDescription = "Monitor maintenance activity and reports across all hostels.";
-            ViewBag.DashboardScope = "PLATFORM OVERVIEW";
+            ViewBag.DashboardHeading = "Hostel Operations Dashboard";
+            ViewBag.DashboardDescription = "Oversee maintenance activity and coordinate work across your hostel.";
+            ViewBag.DashboardScope = "HOSTEL OVERVIEW";
         }
         else if (User.IsInRole("ChiefPorter"))
         {
@@ -570,10 +567,10 @@ public class HomeController : Controller
             ViewBag.DashboardDescription = "Track reports and maintenance work within your assigned block.";
             ViewBag.DashboardScope = "ASSIGNED BLOCK";
         }
-        else if (User.IsInRole("Security"))
+        else if (User.IsInRole("Worker"))
         {
-            ViewBag.DashboardHeading = "Security Dashboard";
-            ViewBag.DashboardDescription = "Review maintenance reports assigned to your Security account.";
+            ViewBag.DashboardHeading = "Worker Dashboard";
+            ViewBag.DashboardDescription = "Review maintenance reports assigned to your worker account.";
             ViewBag.DashboardScope = "YOUR ASSIGNED WORK";
         }
         else
@@ -587,7 +584,7 @@ public class HomeController : Controller
     }
 
     // REVIEW AN INDIVIDUAL REPORT
-    [Authorize(Roles = "PlatformAdmin,ChiefPorter,Porter,Staff,Security")]
+    [Authorize(Roles = "HostelAdministrator,ChiefPorter,Porter,Staff,Worker")]
     public async Task<IActionResult> Manage(int id)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -597,21 +594,22 @@ public class HomeController : Controller
         if (user is null || issue is null)
             return NotFound();
 
-        if (!User.IsInRole("PlatformAdmin") &&
-            issue.HostelId != user.HostelId)
+        if (issue.HostelId != user.HostelId)
             return Forbid();
 
         if (User.IsInRole("Porter") &&
             !User.IsInRole("ChiefPorter") &&
-            !User.IsInRole("PlatformAdmin") &&
+            !User.IsInRole("HostelAdministrator") &&
             issue.Block != user.Block)
             return Forbid();
 
-        if ((User.IsInRole("Staff") || User.IsInRole("Security")) &&
+        if ((User.IsInRole("Staff") || User.IsInRole("Worker")) &&
             !User.IsInRole("ChiefPorter") &&
-            !User.IsInRole("PlatformAdmin") &&
+            !User.IsInRole("HostelAdministrator") &&
             issue.AssignedToUserId != user.Id)
             return Forbid();
+
+        bool isScopedPorter = User.IsInRole("Porter") && !User.IsInRole("ChiefPorter") && !User.IsInRole("HostelAdministrator");
 
         var assignees = await (
             from candidate in _context.Users
@@ -621,8 +619,8 @@ public class HomeController : Controller
                 on userRole.RoleId equals role.Id
             where candidate.HostelId == issue.HostelId
                 && candidate.IsActive
-                && (role.Name == "Porter" || role.Name == "Staff" || role.Name == "Security")
-                && (role.Name != "Porter" || candidate.Block == issue.Block)
+                && (role.Name == "Porter" || role.Name == "Staff" || role.Name == "Worker")
+                && ((role.Name == "Staff" && !isScopedPorter) || (role.Name == "Worker" && candidate.Block == issue.Block) || (role.Name == "Porter" && !isScopedPorter && candidate.Block == issue.Block))
             select new
             {
                 candidate.Id,
@@ -681,7 +679,7 @@ public class HomeController : Controller
     }
 
     // ASSIGN A REPORT TO A PORTER OR STAFF MEMBER
-    [Authorize(Roles = "PlatformAdmin,ChiefPorter")]
+    [Authorize(Roles = "HostelAdministrator,ChiefPorter,Porter")]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AssignIssue(
@@ -699,8 +697,13 @@ public class HomeController : Controller
         if (currentUser is null || issue is null)
             return NotFound();
 
-        if (!User.IsInRole("PlatformAdmin") &&
-            issue.HostelId != currentUser.HostelId)
+        if (issue.HostelId != currentUser.HostelId)
+            return Forbid();
+
+        if (User.IsInRole("Porter") &&
+            !User.IsInRole("ChiefPorter") &&
+            !User.IsInRole("HostelAdministrator") &&
+            issue.Block != currentUser.Block)
             return Forbid();
 
         if (issue.Status == "Done")
@@ -720,14 +723,21 @@ public class HomeController : Controller
             where userRole.UserId == candidate.Id
             select role.Name).ToListAsync();
 
-        if (!candidateRoles.Contains("Staff") &&
-            !candidateRoles.Contains("Security") &&
-            !candidateRoles.Contains("Porter"))
-            return BadRequest("Reports can only be assigned to a Porter, staff member, or Security account.");
+        bool isScopedPorter = User.IsInRole("Porter") &&
+            !User.IsInRole("ChiefPorter") &&
+            !User.IsInRole("HostelAdministrator");
 
-        if (candidateRoles.Contains("Porter") &&
+        if (isScopedPorter && !candidateRoles.Contains("Worker"))
+            return BadRequest("Porters can assign reports only to Workers in their own block.");
+
+        if (!candidateRoles.Contains("Staff") &&
+            !candidateRoles.Contains("Worker") &&
+            !candidateRoles.Contains("Porter"))
+            return BadRequest("Reports can only be assigned to a Porter, staff member, or Worker account.");
+
+        if ((candidateRoles.Contains("Porter") || candidateRoles.Contains("Worker")) &&
             candidate.Block != issue.Block)
-            return BadRequest("The selected porter is not assigned to this report's block.");
+            return BadRequest("The selected Porter or Worker is not assigned to this report's block.");
 
         var previousStatus = issue.Status;
         var previousAssigneeId = issue.AssignedToUserId;
@@ -844,7 +854,7 @@ public class HomeController : Controller
     }
 
 // UPDATE REPORT STATUS, COMPLETION EVIDENCE, AND AUDIT HISTORY
-    [Authorize(Roles = "PlatformAdmin,ChiefPorter,Porter,Staff,Security")]
+    [Authorize(Roles = "HostelAdministrator,ChiefPorter,Porter,Staff,Worker")]
     [HttpPost]
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(6 * 1024 * 1024)]
@@ -865,18 +875,18 @@ public class HomeController : Controller
         if (user is null || issue is null)
             return NotFound();
 
-        bool isAdmin = User.IsInRole("PlatformAdmin");
+        bool isHostelAdministrator = User.IsInRole("HostelAdministrator");
         bool isChief = User.IsInRole("ChiefPorter");
         bool isPorter = User.IsInRole("Porter");
         bool isStaff = User.IsInRole("Staff");
-        bool isSecurity = User.IsInRole("Security");
-        bool canVerify = isAdmin || isChief;
-        bool isWorker = !canVerify && (isPorter || isStaff || isSecurity);
+        bool isWorkerRole = User.IsInRole("Worker");
+        bool canVerify = isHostelAdministrator || isChief;
+        bool isWorker = !canVerify && (isPorter || isStaff || isWorkerRole);
 
-        if (!isAdmin && issue.HostelId != user.HostelId)
+        if (issue.HostelId != user.HostelId)
             return Forbid();
 
-        if (isPorter && !isChief && !isAdmin &&
+        if (isPorter && !isChief && !isHostelAdministrator &&
             issue.Block != user.Block)
             return Forbid();
 
@@ -1073,7 +1083,7 @@ public class HomeController : Controller
     }
 
     // REPORT DELETION RESTRICTED TO HOSTEL ADMINISTRATORS
-    [Authorize(Roles = "PlatformAdmin,ChiefPorter")]
+    [Authorize(Roles = "HostelAdministrator,ChiefPorter")]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public IActionResult DeleteReport(int id)
@@ -1083,13 +1093,10 @@ public class HomeController : Controller
         if (issue is null)
             return NotFound();
 
-        if (!User.IsInRole("PlatformAdmin"))
-        {
-            var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            var currentUser = _context.Users.Find(currentUserId);
-            if (currentUser is null || issue.HostelId != currentUser.HostelId)
-                return Forbid();
-        }
+        var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var currentUser = _context.Users.Find(currentUserId);
+        if (currentUser is null || issue.HostelId != currentUser.HostelId)
+            return Forbid();
 
         string? imageToDelete = null;
 

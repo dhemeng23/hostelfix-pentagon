@@ -74,7 +74,7 @@
         <div class="reports-panel-header">
             <div>
                 <span class="reports-eyebrow">ISSUE TRACKER</span>
-                <h2>@(User.IsInRole("Student") ? "Your Submissions" : User.IsInRole("Porter") ? "Your Block" : (User.IsInRole("Staff") || User.IsInRole("Security")) ? "Your Assigned Work" : "Reported Issues")</h2>
+                <h2>@(User.IsInRole("Student") ? "Your Submissions" : User.IsInRole("Porter") ? "Your Block" : (User.IsInRole("Staff") || User.IsInRole("Worker")) ? "Your Assigned Work" : "Reported Issues")</h2>
             </div>
             <span class="report-count">@ViewBag.FilteredCount @(ViewBag.ReportCountLabel ?? "reports")</span>
         </div>

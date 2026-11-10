@@ -203,28 +203,10 @@ using (var scope = app.Services.CreateScope())
     db.Database.Migrate();
 
     var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
-    string[] roles = { "Student", "Porter", "ChiefPorter", "Staff", "Security", "PlatformAdmin" };
+    string[] roles = { "Student", "Staff", "Porter", "ChiefPorter", "Worker", "HostelAdministrator" };
 
     foreach (var role in roles)
     {
-        // Repair an older uppercase SECURITY role so role-based authorization is consistent.
-        if (role == "Security")
-        {
-            var existingSecurityRole = await roleManager.Roles
-                .FirstOrDefaultAsync(item => item.NormalizedName == "SECURITY");
-            if (existingSecurityRole is not null && existingSecurityRole.Name != "Security")
-            {
-                existingSecurityRole.Name = "Security";
-                var renameResult = await roleManager.UpdateAsync(existingSecurityRole);
-                if (!renameResult.Succeeded)
-                {
-                    throw new InvalidOperationException(
-                        "Could not normalize the Security role: " +
-                        string.Join("; ", renameResult.Errors.Select(error => error.Description)));
-                }
-            }
-        }
-
         if (!await roleManager.RoleExistsAsync(role))
         {
             var result = await roleManager.CreateAsync(new IdentityRole(role));
@@ -239,6 +221,63 @@ using (var scope = app.Services.CreateScope())
 
     var configuration = services.GetRequiredService<IConfiguration>();
     var userManager = services.GetRequiredService<UserManager<HostelFixUser>>();
+
+    var existingUsers = await userManager.Users.ToListAsync();
+    foreach (var existingUser in existingUsers)
+    {
+        var existingRoles = await userManager.GetRolesAsync(existingUser);
+
+        if (existingRoles.Contains("PlatformAdmin", StringComparer.OrdinalIgnoreCase))
+        {
+            if (!existingRoles.Contains("HostelAdministrator", StringComparer.OrdinalIgnoreCase))
+            {
+                var addAdministrator = await userManager.AddToRoleAsync(existingUser, "HostelAdministrator");
+                if (!addAdministrator.Succeeded)
+                    throw new InvalidOperationException("Could not migrate a PlatformAdmin account: " +
+                        string.Join("; ", addAdministrator.Errors.Select(error => error.Description)));
+            }
+
+            var removePlatformRole = await userManager.RemoveFromRoleAsync(existingUser, "PlatformAdmin");
+            if (!removePlatformRole.Succeeded)
+                throw new InvalidOperationException("Could not remove the legacy PlatformAdmin role: " +
+                    string.Join("; ", removePlatformRole.Errors.Select(error => error.Description)));
+        }
+
+        if (existingRoles.Contains("Security", StringComparer.OrdinalIgnoreCase))
+        {
+            var refreshedRoles = await userManager.GetRolesAsync(existingUser);
+            if (!refreshedRoles.Contains("Worker", StringComparer.OrdinalIgnoreCase))
+            {
+                var addWorker = await userManager.AddToRoleAsync(existingUser, "Worker");
+                if (!addWorker.Succeeded)
+                    throw new InvalidOperationException("Could not migrate a Security account to Worker: " +
+                        string.Join("; ", addWorker.Errors.Select(error => error.Description)));
+            }
+
+            existingUser.JobType = "Security";
+            var updateSecurityUser = await userManager.UpdateAsync(existingUser);
+            if (!updateSecurityUser.Succeeded)
+                throw new InvalidOperationException("Could not set the Security worker job type: " +
+                    string.Join("; ", updateSecurityUser.Errors.Select(error => error.Description)));
+
+            var removeSecurityRole = await userManager.RemoveFromRoleAsync(existingUser, "Security");
+            if (!removeSecurityRole.Succeeded)
+                throw new InvalidOperationException("Could not remove the legacy Security role: " +
+                    string.Join("; ", removeSecurityRole.Errors.Select(error => error.Description)));
+        }
+    }
+
+    foreach (var legacyRoleName in new[] { "PlatformAdmin", "Security" })
+    {
+        var legacyRole = await roleManager.FindByNameAsync(legacyRoleName);
+        if (legacyRole is not null)
+        {
+            var deleteLegacyRole = await roleManager.DeleteAsync(legacyRole);
+            if (!deleteLegacyRole.Succeeded)
+                throw new InvalidOperationException($"Could not remove legacy role '{legacyRoleName}': " +
+                    string.Join("; ", deleteLegacyRole.Errors.Select(error => error.Description)));
+        }
+    }
     var adminUsername = configuration["InitialAdmin:Username"];
     var adminPassword = configuration["InitialAdmin:Password"];
 
@@ -249,7 +288,7 @@ using (var scope = app.Services.CreateScope())
         var admin = new HostelFixUser
         {
             UserName = adminUsername.Trim(),
-            FullName = "HostelFix Platform Administrator",
+            FullName = "HostelFix Hostel Administrator",
             HostelId = "pentagon",
             IsActive = true
         };
@@ -263,13 +302,13 @@ using (var scope = app.Services.CreateScope())
                 string.Join("; ", createResult.Errors.Select(error => error.Description)));
         }
 
-        var roleResult = await userManager.AddToRoleAsync(admin, "PlatformAdmin");
+        var roleResult = await userManager.AddToRoleAsync(admin, "HostelAdministrator");
 
         if (!roleResult.Succeeded)
         {
             await userManager.DeleteAsync(admin);
             throw new InvalidOperationException(
-                "Could not assign PlatformAdmin role: " +
+                "Could not assign HostelAdministrator role: " +
                 string.Join("; ", roleResult.Errors.Select(error => error.Description)));
         }
     }

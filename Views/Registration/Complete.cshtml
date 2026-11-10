@@ -1,0 +1,88 @@
+@model campusfix.Models.RegistrationCompleteViewModel
+
+@{
+    ViewData["Title"] = "Complete Registration";
+    Layout = "_Layout";
+}
+
+<section class="hf-login-page">
+    <div class="hf-login-shell">
+        <div class="hf-login-brand">
+            <img src="~/images/pentagon-crest.jpg" alt="Pentagon Hostel crest" />
+            <div>
+                <span class="hf-login-company">GHANA HOSTELS LIMITED</span>
+                <span class="hf-login-product">HOSTELFIX · PENTAGON HOSTEL</span>
+            </div>
+        </div>
+
+        <div class="hf-login-card">
+            <div class="hf-login-heading">
+                <span class="hf-login-eyebrow">ALMOST THERE</span>
+                <h1>Complete your account</h1>
+                <p>Your verified identity details are shown below.</p>
+            </div>
+
+            <div class="hf-registration-identity">
+                <div>
+                    <span>Full name</span>
+                    <strong>@ViewBag.FullName</strong>
+                </div>
+                <div>
+                    <span>Registered contact</span>
+                    <strong>@ViewBag.Contact</strong>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(ViewBag.Block as string))
+                {
+                    <div>
+                        <span>Block</span>
+                        <strong>@ViewBag.Block</strong>
+                    </div>
+                }
+                <div>
+                    <span>Identity verification</span>
+                    <strong class="hf-verified-label">Verified</strong>
+                </div>
+            </div>
+
+            <div asp-validation-summary="ModelOnly" class="hf-login-validation" role="alert"></div>
+
+            <form asp-controller="Registration" asp-action="Complete" method="post" class="hf-login-form">
+                @Html.AntiForgeryToken()
+
+                <div class="hf-login-field">
+                    <label asp-for="Password"></label>
+                    <input asp-for="Password"
+                           class="form-control"
+                           placeholder="Create a password"
+                           autocomplete="new-password"
+                           required />
+                    <span asp-validation-for="Password" class="text-danger"></span>
+                </div>
+
+                <div class="hf-login-field">
+                    <label asp-for="ConfirmPassword"></label>
+                    <input asp-for="ConfirmPassword"
+                           class="form-control"
+                           placeholder="Confirm your password"
+                           autocomplete="new-password"
+                           required />
+                    <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
+                </div>
+
+                <button type="submit" class="hf-login-submit">
+                    Create account <span aria-hidden="true">→</span>
+                </button>
+            </form>
+
+            <p class="hf-login-access-note">
+                Your identity details come from the registration record and cannot be edited here.
+            </p>
+        </div>
+
+        <p class="hf-login-footer">GHANA HOSTELS LIMITED</p>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

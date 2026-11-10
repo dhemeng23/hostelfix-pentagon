@@ -75,6 +75,14 @@
                 Accounts are issued by the authorized Pentagon Hostel administrator.
                 Contact the hostel team if you need access.
             </p>
+
+            @if (Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development")
+            {
+                <p class="hf-registration-return">
+                    New to HostelFix?
+                    <a asp-controller="Registration" asp-action="Register">Create an account</a>
+                </p>
+            }
         </div>
 
         <p class="hf-login-footer">GHANA HOSTELS LIMITED</p>

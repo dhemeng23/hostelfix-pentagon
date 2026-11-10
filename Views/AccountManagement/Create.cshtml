@@ -54,7 +54,21 @@
                     <span asp-validation-for="Role" class="text-danger"></span>
                 </div>
 
-                <div class="mb-4">
+                <div class="mb-3" id="jobTypeGroup" style="display:none;">
+                    <label asp-for="JobType" class="form-label"></label>
+                    <select asp-for="JobType" class="form-select">
+                        <option value="">Select worker job type</option>
+                        <option value="Security">Security</option>
+                        <option value="Cleaner">Cleaner</option>
+                        <option value="Plumber">Plumber</option>
+                        <option value="Carpenter">Carpenter</option>
+                        <option value="Electrician">Electrician</option>
+                        <option value="General Attendant">General Attendant</option>
+                    </select>
+                    <span asp-validation-for="JobType" class="text-danger"></span>
+                </div>
+
+                <div class="mb-4" id="blockGroup">
                     <label asp-for="Block" class="form-label"></label>
                     <select asp-for="Block" class="form-select">
                         <option value="">Select a block if applicable</option>
@@ -68,7 +82,7 @@
                         <option value="Administration Block">Administration Block (manual assignment)</option>
                     </select>
                     <span asp-validation-for="Block" class="text-danger"></span>
-                    <small class="form-text text-muted">Required for Porter accounts. Assign A/B/C or a named area to enable automatic routing; Administration Block reports remain available for manual assignment.</small>
+                    <small class="form-text text-muted">Required for Porter and Worker accounts. Assign A/B/C or a named area to enable automatic routing; Administration Block reports remain available for manual assignment.</small>
                 </div>
 
                 <button type="submit" class="btn btn-primary">Create Account</button>
@@ -80,4 +94,30 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const role = document.getElementById("Role");
+            const jobTypeGroup = document.getElementById("jobTypeGroup");
+            const jobType = document.getElementById("JobType");
+            const blockGroup = document.getElementById("blockGroup");
+            const block = document.getElementById("Block");
+
+            function updateRoleFields() {
+                const isWorker = role.value === "Worker";
+                const needsBlock = role.value === "Porter" || isWorker;
+
+                jobTypeGroup.style.display = isWorker ? "" : "none";
+                blockGroup.style.display = needsBlock ? "" : "none";
+
+                jobType.required = isWorker;
+                block.required = needsBlock;
+
+                if (!isWorker) jobType.value = "";
+                if (!needsBlock) block.value = "";
+            }
+
+            role.addEventListener("change", updateRoleFields);
+            updateRoleFields();
+        });
+    </script>
 }

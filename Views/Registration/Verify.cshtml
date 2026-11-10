@@ -1,0 +1,72 @@
+@model campusfix.Models.RegistrationVerifyViewModel
+
+@{
+    ViewData["Title"] = "Verify Contact";
+    Layout = "_Layout";
+}
+
+<section class="hf-login-page">
+    <div class="hf-login-shell">
+        <div class="hf-login-brand">
+            <img src="~/images/pentagon-crest.jpg" alt="Pentagon Hostel crest" />
+            <div>
+                <span class="hf-login-company">GHANA HOSTELS LIMITED</span>
+                <span class="hf-login-product">HOSTELFIX · PENTAGON HOSTEL</span>
+            </div>
+        </div>
+
+        <div class="hf-login-card">
+            <div class="hf-login-heading">
+                <span class="hf-login-eyebrow">CONTACT VERIFICATION</span>
+                <h1>Verify your details</h1>
+                <p>Enter the six-digit verification code sent to your email address.</p>
+            </div>
+
+            @if (ViewBag.DevelopmentOtpNotice is string notice)
+            {
+                <div class="hf-demo-notice" role="status">
+                    <strong>Development demonstration</strong>
+                    <p>@notice</p>
+                    @if (ViewBag.DevelopmentOtp is string otp)
+                    {
+                        <div class="hf-demo-code">@otp</div>
+                        <small>Use this code to test the registration flow.</small>
+                    }
+                </div>
+            }
+
+            <div asp-validation-summary="ModelOnly" class="hf-login-validation" role="alert"></div>
+
+            <form asp-controller="Registration" asp-action="Verify" method="post" class="hf-login-form">
+                @Html.AntiForgeryToken()
+
+                <div class="hf-login-field">
+                    <label asp-for="Code"></label>
+                    <input asp-for="Code"
+                           class="form-control hf-otp-input"
+                           placeholder="000000"
+                           inputmode="numeric"
+                           autocomplete="one-time-code"
+                           maxlength="6"
+                           required
+                           autofocus />
+                    <span asp-validation-for="Code" class="text-danger"></span>
+                </div>
+
+                <button type="submit" class="hf-login-submit">
+                    Verify and continue <span aria-hidden="true">→</span>
+                </button>
+            </form>
+
+            <p class="hf-registration-return">
+                <a asp-controller="Registration" asp-action="Register">Start again</a>
+            </p>
+        </div>
+
+        <p class="hf-login-footer">GHANA HOSTELS LIMITED</p>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

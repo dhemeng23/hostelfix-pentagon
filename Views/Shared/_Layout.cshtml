@@ -89,8 +89,8 @@
                         </li>
 
                         @if (User.Identity?.IsAuthenticated == true &&
-                             (User.IsInRole("PlatformAdmin") || User.IsInRole("ChiefPorter") ||
-                              User.IsInRole("Porter") || User.IsInRole("Staff") || User.IsInRole("Security")))
+                             (User.IsInRole("HostelAdministrator") || User.IsInRole("ChiefPorter") ||
+                              User.IsInRole("Porter") || User.IsInRole("Staff") || User.IsInRole("Worker")))
                         {
                             <li class="nav-item">
                                 <a class="nav-link"
@@ -121,7 +121,7 @@
                                    asp-area=""
                                    asp-controller="Home"
                                    asp-action="Reports">
-                                    Campus Reports
+                                    Hostel Reports
                                 </a>
                             </li>
                         }
@@ -157,7 +157,7 @@
                         }
 
                         @if (User.Identity?.IsAuthenticated == true &&
-                             (User.IsInRole("PlatformAdmin") || User.IsInRole("ChiefPorter")))
+                             (User.IsInRole("HostelAdministrator") || User.IsInRole("ChiefPorter")))
                         {
                             <li class="nav-item">
                                 <a class="nav-link"

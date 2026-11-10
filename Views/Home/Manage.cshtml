@@ -60,7 +60,7 @@
             <div class="report-message" role="status">@assignmentMessage</div>
         }
 
-        @if (User.IsInRole("PlatformAdmin") || User.IsInRole("ChiefPorter"))
+        @if (User.IsInRole("HostelAdministrator") || User.IsInRole("ChiefPorter") || User.IsInRole("Porter"))
         {
             <div class="manage-detail">
                 <span>ASSIGN RESPONSIBILITY</span>
@@ -74,7 +74,7 @@
                     }
                     else
                     {
-                        <p class="text-muted">No active Porter, staff, or Security accounts match this hostel and block yet. Create or assign the relevant account first.</p>
+                        <p class="text-muted">No active Porter, staff, or Worker accounts match this hostel and block yet. Create or assign the relevant account first.</p>
                     }
                     <label for="assignee-search" class="visually-hidden">Search staff or Porter</label>
                     <input id="assignee-search" type="search" class="form-control mb-2" placeholder="Type a name, role, or block..." autocomplete="off" />
@@ -133,7 +133,7 @@
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="id" value="@Model.Id" />
 
-                @if (User.IsInRole("PlatformAdmin") || User.IsInRole("ChiefPorter"))
+                @if (User.IsInRole("HostelAdministrator") || User.IsInRole("ChiefPorter"))
                 {
                     <select name="status" class="manage-status-select" required>
                         @foreach (var option in new[] { "Assigned", "In Progress", "Awaiting Verification", "Done", "Returned for Rework" })
@@ -156,7 +156,7 @@
                 <textarea id="notes" name="notes" maxlength="500" rows="3"
                           placeholder="Describe work done, or explain why it needs rework..."></textarea>
 
-                @if (!User.IsInRole("PlatformAdmin") && !User.IsInRole("ChiefPorter"))
+                @if (!User.IsInRole("HostelAdministrator") && !User.IsInRole("ChiefPorter"))
                 {
                     <label for="completionImage">Completion photo (optional)</label>
                     <input id="completionImage" type="file" name="completionImage"
@@ -208,7 +208,7 @@
             }
         </div>
 
-        @if (User.IsInRole("PlatformAdmin") || User.IsInRole("ChiefPorter"))
+        @if (User.IsInRole("HostelAdministrator") || User.IsInRole("ChiefPorter"))
         {
         <div class="danger-zone">
             <div>

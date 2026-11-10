@@ -8,7 +8,7 @@ using campusfix.Models;
 
 namespace campusfix.Controllers;
 
-[Authorize(Roles = "PlatformAdmin,ChiefPorter")]
+[Authorize(Roles = "HostelAdministrator,ChiefPorter")]
 public class AccountManagementController : Controller
 {
     private readonly UserManager<HostelFixUser> _userManager;
@@ -31,9 +31,8 @@ public class AccountManagementController : Controller
         var currentUser = await _userManager.GetUserAsync(User);
         if (currentUser is null) return Challenge();
 
-        var usersQuery = _context.Users.AsNoTracking();
-        if (!User.IsInRole("PlatformAdmin"))
-            usersQuery = usersQuery.Where(u => u.HostelId == currentUser.HostelId);
+        var usersQuery = _context.Users.AsNoTracking()
+            .Where(u => u.HostelId == currentUser.HostelId);
 
         // This count is taken from the same HostelFixContext used by Identity.
         // It helps distinguish an empty account store from a display/filtering issue.
@@ -69,7 +68,7 @@ public class AccountManagementController : Controller
 
             if (roles.Contains("Student", StringComparer.OrdinalIgnoreCase))
                 studentAccounts.Add(item);
-            if (roles.Any(role => new[] { "Porter", "Staff", "Security", "ChiefPorter", "PlatformAdmin" }
+            if (roles.Any(role => new[] { "Porter", "Staff", "Worker", "HostelAdministrator", "ChiefPorter" }
                     .Contains(role, StringComparer.OrdinalIgnoreCase)))
                 staffAccounts.Add(item);
         }
@@ -84,9 +83,9 @@ public class AccountManagementController : Controller
     [HttpGet]
     public IActionResult Create()
     {
-        ViewBag.Roles = User.IsInRole("PlatformAdmin")
-            ? new[] { "Student", "Porter", "Staff", "Security", "ChiefPorter" }
-            : new[] { "Student", "Porter", "Staff", "Security" };
+        ViewBag.Roles = User.IsInRole("HostelAdministrator")
+            ? new[] { "Student", "Porter", "Staff", "Worker", "ChiefPorter", "HostelAdministrator" }
+            : new[] { "Student", "Porter", "Staff", "Worker" };
         return View(new CreateAccountViewModel());
     }
 
@@ -94,9 +93,9 @@ public class AccountManagementController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(CreateAccountViewModel model)
     {
-        var allowedRoles = User.IsInRole("PlatformAdmin")
-            ? new[] { "Student", "Porter", "Staff", "Security", "ChiefPorter" }
-            : new[] { "Student", "Porter", "Staff", "Security" };
+        var allowedRoles = User.IsInRole("HostelAdministrator")
+            ? new[] { "Student", "Porter", "Staff", "Worker", "ChiefPorter", "HostelAdministrator" }
+            : new[] { "Student", "Porter", "Staff", "Worker" };
 
         var canonicalRole = allowedRoles.FirstOrDefault(role =>
             string.Equals(role, model.Role?.Trim(), StringComparison.OrdinalIgnoreCase));
@@ -105,10 +104,27 @@ public class AccountManagementController : Controller
         else
             model.Role = canonicalRole;
 
-        if (model.Role == "Porter" && string.IsNullOrWhiteSpace(model.Block))
-            ModelState.AddModelError(nameof(model.Block), "Assign a block or area to this Porter.");
+        var workerJobTypes = new[] { "Security", "Cleaner", "Plumber", "Carpenter", "Electrician", "General Attendant" };
 
-        if (model.Role is not ("Porter" or "Security"))
+        if ((model.Role == "Porter" || model.Role == "Worker") && string.IsNullOrWhiteSpace(model.Block))
+            ModelState.AddModelError(nameof(model.Block), "Assign a block or area to this account.");
+
+        if (model.Role == "Worker")
+        {
+            var selectedJobType = workerJobTypes.FirstOrDefault(
+                type => string.Equals(type, model.JobType?.Trim(), StringComparison.OrdinalIgnoreCase));
+
+            if (selectedJobType is null)
+                ModelState.AddModelError(nameof(model.JobType), "Select a valid worker job type.");
+            else
+                model.JobType = selectedJobType;
+        }
+        else
+        {
+            model.JobType = null;
+        }
+
+        if (model.Role != "Porter" && model.Role != "Worker")
             model.Block = null;
 
         if (!ModelState.IsValid)
@@ -132,7 +148,8 @@ public class AccountManagementController : Controller
             UserName = model.Username.Trim(),
             FullName = model.FullName.Trim(),
             Block = string.IsNullOrWhiteSpace(model.Block) ? null : model.Block.Trim(),
-            HostelId = User.IsInRole("PlatformAdmin") ? "pentagon" : creator.HostelId,
+            JobType = model.JobType,
+            HostelId = creator.HostelId,
             IsActive = true
         };
 
@@ -175,22 +192,28 @@ public class AccountManagementController : Controller
             return RedirectToAction(nameof(Index));
         }
 
-        if (!User.IsInRole("PlatformAdmin") && target.HostelId != currentUser.HostelId)
+        if (target.HostelId != currentUser.HostelId)
             return Forbid();
 
         var targetRoles = await _userManager.GetRolesAsync(target);
-        if (targetRoles.Contains("PlatformAdmin") && !User.IsInRole("PlatformAdmin"))
-            return Forbid();
-
-        if (targetRoles.Contains("PlatformAdmin"))
+        if (targetRoles.Contains("HostelAdministrator"))
         {
-            var platformAdmins = await _context.Users.ToListAsync();
-            var platformAdminCount = 0;
-            foreach (var account in platformAdmins)
-                if ((await _userManager.GetRolesAsync(account)).Contains("PlatformAdmin")) platformAdminCount++;
-            if (platformAdminCount <= 1)
+            if (!User.IsInRole("HostelAdministrator"))
+                return Forbid();
+
+            var hostelAccounts = await _context.Users
+                .Where(account => account.HostelId == target.HostelId)
+                .ToListAsync();
+            var administratorCount = 0;
+            foreach (var account in hostelAccounts)
             {
-                TempData["AccountError"] = "The last Platform Admin account cannot be deleted.";
+                if ((await _userManager.GetRolesAsync(account)).Contains("HostelAdministrator"))
+                    administratorCount++;
+            }
+
+            if (administratorCount <= 1)
+            {
+                TempData["AccountError"] = "The last Hostel Administrator account cannot be deleted.";
                 return RedirectToAction(nameof(Index));
             }
         }

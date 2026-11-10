@@ -22,7 +22,7 @@
         <div class="admin-header-actions">
             <a asp-controller="Home" asp-action="Reports" class="admin-btn">Open Hostel Reports</a>
             <a href="#recent-reports" class="admin-btn">Recent Reports ↓</a>
-            @if (User.IsInRole("PlatformAdmin") || User.IsInRole("ChiefPorter"))
+            @if (User.IsInRole("HostelAdministrator") || User.IsInRole("ChiefPorter"))
             {
                 <a asp-controller="AccountManagement" asp-action="Index" class="admin-btn">Manage Accounts</a>
             }

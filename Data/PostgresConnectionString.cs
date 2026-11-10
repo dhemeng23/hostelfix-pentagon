@@ -43,7 +43,6 @@ internal static class PostgresConnectionString
             Username = Uri.UnescapeDataString(credentials[0]),
             Password = Uri.UnescapeDataString(credentials[1]),
             SslMode = SslMode.Require,
-            TrustServerCertificate = true,
             Pooling = true
         };
 

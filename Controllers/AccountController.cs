@@ -10,7 +10,7 @@ namespace campusfix.Controllers;
 public class AccountController : Controller
 {
     private static readonly string[] StaffRoles =
-        { "Porter", "Staff", "Security", "ChiefPorter", "PlatformAdmin" };
+        { "Staff", "Porter", "ChiefPorter", "Worker", "HostelAdministrator" };
 
     private readonly SignInManager<HostelFixUser> _signInManager;
     private readonly UserManager<HostelFixUser> _userManager;
