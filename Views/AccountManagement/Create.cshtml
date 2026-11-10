@@ -82,7 +82,7 @@
                         <option value="Administration Block">Administration Block (manual assignment)</option>
                     </select>
                     <span asp-validation-for="Block" class="text-danger"></span>
-                    <small class="form-text text-muted">Required for Porter and Worker accounts. Assign A/B/C or a named area to enable automatic routing; Administration Block reports remain available for manual assignment.</small>
+                    <small class="form-text text-muted">Optional for Student and Staff accounts; required for Porter and Worker. Assign A/B/C or a named area to enable automatic routing. Administration Block reports remain available for manual assignment.</small>
                 </div>
 
                 <button type="submit" class="btn btn-primary">Create Account</button>
@@ -104,7 +104,7 @@
 
             function updateRoleFields() {
                 const isWorker = role.value === "Worker";
-                const needsBlock = role.value === "Porter" || isWorker;
+                const needsBlock = role.value === "Student" || role.value === "Staff" || role.value === "Porter" || isWorker;
 
                 jobTypeGroup.style.display = isWorker ? "" : "none";
                 blockGroup.style.display = needsBlock ? "" : "none";

@@ -124,7 +124,7 @@ public class AccountManagementController : Controller
             model.JobType = null;
         }
 
-        if (model.Role != "Porter" && model.Role != "Worker")
+        if (model.Role != "Student" && model.Role != "Staff" && model.Role != "Porter" && model.Role != "Worker")
             model.Block = null;
 
         if (!ModelState.IsValid)
