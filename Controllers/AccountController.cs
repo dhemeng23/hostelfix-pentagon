@@ -28,12 +28,13 @@ public class AccountController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Login(string? returnUrl = null)
+    public async Task<IActionResult> Login(string accountType = "Student", string? returnUrl = null)
     {
         if (User.Identity?.IsAuthenticated == true)
             return await RoleLandingAsync(returnUrl);
 
         ViewBag.ReturnUrl = returnUrl;
+        ViewBag.AccountType = NormalizeAccountType(accountType);
         return View();
     }
 
@@ -41,9 +42,10 @@ public class AccountController : Controller
     [ValidateAntiForgeryToken]
     [EnableRateLimiting("admin-login")]
     public async Task<IActionResult> Login(
-        string username, string password, string? returnUrl = null)
+        string username, string password, string accountType = "Student", string? returnUrl = null)
     {
         ViewBag.ReturnUrl = returnUrl;
+        ViewBag.AccountType = NormalizeAccountType(accountType);
 
         if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
         {
@@ -55,6 +57,19 @@ public class AccountController : Controller
         if (user is null || !user.IsActive)
         {
             ModelState.AddModelError(string.Empty, "Those sign-in details could not be verified.");
+            return View();
+        }
+
+        var roles = await _userManager.GetRolesAsync(user);
+        bool isStudentChoice = NormalizeAccountType(accountType) == "Student";
+        bool roleMatches = isStudentChoice
+            ? roles.Contains("Student", StringComparer.OrdinalIgnoreCase)
+            : roles.Any(role => new[] { "Staff", "Porter", "ChiefPorter", "Worker", "HostelAdministrator" }
+                .Contains(role, StringComparer.OrdinalIgnoreCase));
+
+        if (!roleMatches)
+        {
+            ModelState.AddModelError(string.Empty, "Those sign-in details could not be verified for the selected account type.");
             return View();
         }
 
@@ -219,5 +234,8 @@ public class AccountController : Controller
         if (digits.Length == 10 && digits.StartsWith("0")) digits = "233" + digits[1..];
         return digits;
     }
+
+    private static string NormalizeAccountType(string? value) =>
+        string.Equals(value, "Staff", StringComparison.OrdinalIgnoreCase) ? "Staff" : "Student";
 
 }

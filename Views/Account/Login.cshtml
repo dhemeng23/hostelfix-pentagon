@@ -1,6 +1,7 @@
 @{
     ViewData["Title"] = "Sign In";
     Layout = "_Layout";
+    var accountType = ViewBag.AccountType as string ?? "Student";
     var returnUrl = ViewBag.ReturnUrl as string;
 }
 
@@ -18,7 +19,7 @@
             <div class="hf-login-heading">
                 <span class="hf-login-eyebrow">WELCOME BACK</span>
                 <h1>Sign in to HostelFix</h1>
-                <p>Sign in with your registered email address or username.</p>
+                <p>Choose your account type to continue.</p>
             </div>
 
             @if (TempData["LoginMessage"] is string loginMessage)
@@ -26,8 +27,25 @@
                 <div class="alert alert-success hf-login-alert">@loginMessage</div>
             }
 
+            <div class="hf-account-switch" role="group" aria-label="Choose account type">
+                <span class="hf-account-switch-indicator" aria-hidden="true"></span>
+                <button type="button"
+                        class="hf-account-option @(accountType == "Student" ? "is-active" : "")"
+                        data-account-type="Student"
+                        aria-pressed="@(accountType == "Student" ? "true" : "false")">
+                    Student
+                </button>
+                <button type="button"
+                        class="hf-account-option @(accountType == "Staff" ? "is-active" : "")"
+                        data-account-type="Staff"
+                        aria-pressed="@(accountType == "Staff" ? "true" : "false")">
+                    Staff
+                </button>
+            </div>
+
             <form asp-controller="Account" asp-action="Login" method="post" class="hf-login-form">
                 @Html.AntiForgeryToken()
+                <input type="hidden" name="accountType" id="accountType" value="@accountType" />
                 <input type="hidden" name="returnUrl" value="@returnUrl" />
 
                 <div asp-validation-summary="ModelOnly" class="hf-login-validation" role="alert"></div>
@@ -68,4 +86,29 @@
 </section>
 
 @section Scripts {
+    <script>
+        (() => {
+            const switcher = document.querySelector(".hf-account-switch");
+            const hiddenInput = document.getElementById("accountType");
+            if (!switcher || !hiddenInput) return;
+
+            const options = Array.from(switcher.querySelectorAll("[data-account-type]"));
+
+            function selectAccountType(type) {
+                hiddenInput.value = type;
+                switcher.dataset.selected = type;
+                options.forEach(option => {
+                    const active = option.dataset.accountType === type;
+                    option.classList.toggle("is-active", active);
+                    option.setAttribute("aria-pressed", String(active));
+                });
+            }
+
+            options.forEach(option => {
+                option.addEventListener("click", () => selectAccountType(option.dataset.accountType));
+            });
+
+            selectAccountType(hiddenInput.value || "Student");
+        })();
+    </script>
 }
