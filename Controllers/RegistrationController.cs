@@ -171,7 +171,7 @@ public class RegistrationController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [EnableRateLimiting("admin-login")]
-    public IActionResult Verify(RegistrationVerifyViewModel model)
+    public async Task<IActionResult> Verify(RegistrationVerifyViewModel model)
     {
         var expectedHash = HttpContext.Session.GetString(Prefix + "OtpHash");
         var expiryText = HttpContext.Session.GetString(Prefix + "OtpExpiry");
@@ -204,6 +204,33 @@ public class RegistrationController : Controller
 
             ModelState.AddModelError("", "That code is incorrect. Please try again.");
             return View(model);
+        }
+
+        var registeredUserId = HttpContext.Session.GetString(Prefix + "UserId");
+        if (!string.IsNullOrWhiteSpace(registeredUserId))
+        {
+            var registeredUser = await _userManager.FindByIdAsync(registeredUserId);
+            if (registeredUser is null || !registeredUser.IsActive)
+            {
+                ClearRegistrationSession();
+                ModelState.AddModelError(string.Empty, "That Pentagon Hostel account is no longer available. Please contact the hostel administrator.");
+                return View(model);
+            }
+
+            var registeredRoles = await _userManager.GetRolesAsync(registeredUser);
+            if (!IsEligibleRegistrationRole(registeredRoles))
+            {
+                ClearRegistrationSession();
+                ModelState.AddModelError(string.Empty, "That Pentagon Hostel account is no longer eligible for signup. Please contact the hostel administrator.");
+                return View(model);
+            }
+
+            // Refresh the read-only identity details from the source record after OTP verification.
+            HttpContext.Session.SetString(Prefix + "FullName", registeredUser.FullName ?? "");
+            HttpContext.Session.SetString(Prefix + "Block", registeredUser.Block ?? "");
+            HttpContext.Session.SetString(Prefix + "Role",
+                registeredRoles.Contains("Student", StringComparer.OrdinalIgnoreCase) ? "Student" : "Staff");
+            HttpContext.Session.SetString(Prefix + "HostelId", registeredUser.HostelId ?? "pentagon");
         }
 
         HttpContext.Session.SetInt32(Prefix + "Verified", 1);

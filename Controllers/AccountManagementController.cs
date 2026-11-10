@@ -106,7 +106,7 @@ public class AccountManagementController : Controller
 
         var workerJobTypes = new[] { "Security", "Cleaner", "Plumber", "Carpenter", "Electrician", "General Attendant" };
 
-        if ((model.Role == "Porter" || model.Role == "Worker") && string.IsNullOrWhiteSpace(model.Block))
+        if ((model.Role == "Student" || model.Role == "Porter") && string.IsNullOrWhiteSpace(model.Block))
             ModelState.AddModelError(nameof(model.Block), "Assign a block or area to this account.");
 
         if (model.Role == "Worker")

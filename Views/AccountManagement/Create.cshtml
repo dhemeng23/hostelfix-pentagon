@@ -82,7 +82,7 @@
                         <option value="Administration Block">Administration Block (manual assignment)</option>
                     </select>
                     <span asp-validation-for="Block" class="text-danger"></span>
-                    <small class="form-text text-muted">Optional for Student and Staff accounts; required for Porter and Worker. Assign A/B/C or a named area to enable automatic routing. Administration Block reports remain available for manual assignment.</small>
+                    <small class="form-text text-muted">Required for Student and Porter accounts; optional for Staff and Worker. Assign A/B/C or a named area to enable automatic routing. Administration Block reports remain available for manual assignment.</small>
                 </div>
 
                 <button type="submit" class="btn btn-primary">Create Account</button>
@@ -110,7 +110,7 @@
                 blockGroup.style.display = needsBlock ? "" : "none";
 
                 jobType.required = isWorker;
-                block.required = needsBlock;
+                block.required = role.value === "Student" || role.value === "Porter";
 
                 if (!isWorker) jobType.value = "";
                 if (!needsBlock) block.value = "";
