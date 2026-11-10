@@ -57,6 +57,7 @@ public class RegistrationController : Controller
 
         var contact = model.Contact.Trim();
         var isDevelopment = _environment.IsDevelopment();
+        bool isEmail = IsValidEmail(contact);
 
         if (!IsValidEmail(contact) && !IsValidPhone(contact))
         {
@@ -89,7 +90,16 @@ public class RegistrationController : Controller
             return View("Register", model);
         }
 
-        bool isEmail = IsValidEmail(contact);
+        if (registeredUser is not null &&
+            ((isEmail && registeredUser.EmailConfirmed) ||
+             (!isEmail && registeredUser.PhoneNumberConfirmed)))
+        {
+            var contactType = isEmail ? "email address" : "mobile number";
+            ModelState.AddModelError(nameof(model.Contact),
+                $"An account already exists with this {contactType}. Please sign in.");
+            return View("Register", model);
+        }
+
         if (!isEmail && !isDevelopment && !IsSmsConfigured())
         {
             ModelState.AddModelError("", "Phone verification is not set up yet. Use the email address on your Pentagon Hostel record.");
