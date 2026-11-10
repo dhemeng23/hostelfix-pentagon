@@ -16,7 +16,8 @@
         <a asp-controller="Home" asp-action="Report" asp-route-returnUrl="/Home/Report" class="report-button">REPORT AN ISSUE <span>→</span></a>
         @if (User.Identity?.IsAuthenticated != true)
         {
-            <p class="mt-3 text-white">Have a Pentagon Hostel account? <a class="text-white fw-semibold" asp-controller="Account" asp-action="Login" asp-route-accountType="Student">Sign in</a></p>
+            <p class="mt-3 text-white">Have a Pentagon Hostel account? <a class="text-white fw-semibold" asp-controller="Account" asp-action="Login">Sign in</a><br />
+                Don’t have an account? <a class="text-white fw-semibold" asp-controller="Registration" asp-action="Register">Sign up here</a></p>
         }
         else
         {

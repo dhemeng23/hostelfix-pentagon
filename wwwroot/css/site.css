@@ -3931,7 +3931,7 @@ button[type="submit"]:hover {
     color: #fff !important;
 }
 
-.hf-home-info { margin-top: -42px; }
+.hf-home-info { margin-top: 22px; }
 .home-info.hf-home-info .info-card {
     background: #fffefa !important;
     border: 1px solid var(--hf-border) !important;
@@ -4092,7 +4092,7 @@ button[type="submit"]:hover {
 @media (max-width: 767.98px) {
     .hf-hero-identity { font-size: 9px; margin-bottom: 20px; }
     .hf-hero-identity img { width: 42px; height: 42px; flex-basis: 42px; }
-    .hf-home-info { margin-top: -22px; }
+    .hf-home-info { margin-top: 18px; }
     .campus-navbar .brand-university { max-width: 190px; line-height: 1.35; }
 }
 

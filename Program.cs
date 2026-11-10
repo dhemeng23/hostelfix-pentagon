@@ -51,6 +51,7 @@ else
 }
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddHttpClient();
 
 builder.Services.AddSession(options =>
 {

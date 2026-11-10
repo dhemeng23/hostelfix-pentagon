@@ -3,15 +3,13 @@ using System.Net.Mail;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
 using campusfix.Models;
 
 namespace campusfix.Controllers;
 
 public class AccountController : Controller
 {
-    private static readonly string[] StaffRoles =
-        { "Staff", "Porter", "ChiefPorter", "Worker", "HostelAdministrator" };
-
     private readonly SignInManager<HostelFixUser> _signInManager;
     private readonly UserManager<HostelFixUser> _userManager;
     private readonly IConfiguration _configuration;
@@ -30,13 +28,12 @@ public class AccountController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Login(string accountType = "Student", string? returnUrl = null)
+    public async Task<IActionResult> Login(string? returnUrl = null)
     {
         if (User.Identity?.IsAuthenticated == true)
             return await RoleLandingAsync(returnUrl);
 
         ViewBag.ReturnUrl = returnUrl;
-        ViewBag.AccountType = NormalizeAccountType(accountType);
         return View();
     }
 
@@ -44,10 +41,9 @@ public class AccountController : Controller
     [ValidateAntiForgeryToken]
     [EnableRateLimiting("admin-login")]
     public async Task<IActionResult> Login(
-        string username, string password, string accountType = "Student", string? returnUrl = null)
+        string username, string password, string? returnUrl = null)
     {
         ViewBag.ReturnUrl = returnUrl;
-        ViewBag.AccountType = NormalizeAccountType(accountType);
 
         if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
         {
@@ -55,22 +51,10 @@ public class AccountController : Controller
             return View();
         }
 
-        var user = await _userManager.FindByNameAsync(username.Trim());
+        var user = await FindUserForLoginAsync(username.Trim());
         if (user is null || !user.IsActive)
         {
             ModelState.AddModelError(string.Empty, "Those sign-in details could not be verified.");
-            return View();
-        }
-
-        var roles = await _userManager.GetRolesAsync(user);
-        bool isStudentChoice = NormalizeAccountType(accountType) == "Student";
-        bool roleMatches = isStudentChoice
-            ? roles.Contains("Student")
-            : roles.Any(role => StaffRoles.Contains(role, StringComparer.Ordinal));
-
-        if (!roleMatches)
-        {
-            ModelState.AddModelError(string.Empty, "Those sign-in details could not be verified for the selected account type.");
             return View();
         }
 
@@ -78,14 +62,7 @@ public class AccountController : Controller
             user, password, isPersistent: false, lockoutOnFailure: true);
 
         if (result.Succeeded)
-        {
-            if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
-                return Redirect(returnUrl);
-
-            return isStudentChoice
-                ? RedirectToAction("Index", "Home")
-                : RedirectToAction("Admin", "Home");
-        }
+            return await RoleLandingAsync(returnUrl);
 
         ModelState.AddModelError(string.Empty, "Those sign-in details could not be verified.");
         return View();
@@ -213,6 +190,34 @@ public class AccountController : Controller
             : RedirectToAction("Admin", "Home");
     }
 
-    private static string NormalizeAccountType(string? value) =>
-        string.Equals(value, "Staff", StringComparison.OrdinalIgnoreCase) ? "Staff" : "Student";
+    private async Task<HostelFixUser?> FindUserForLoginAsync(string login)
+    {
+        var user = await _userManager.FindByNameAsync(login)
+            ?? await _userManager.FindByEmailAsync(login);
+        if (user is not null || !IsValidPhone(login))
+            return user;
+
+        var normalizedPhone = NormalizePhone(login);
+        var candidates = await _userManager.Users
+            .Where(account => account.PhoneNumber != null || account.UserName != null)
+            .ToListAsync();
+        return candidates.FirstOrDefault(account =>
+            (!string.IsNullOrWhiteSpace(account.PhoneNumber) && NormalizePhone(account.PhoneNumber) == normalizedPhone) ||
+            (!string.IsNullOrWhiteSpace(account.UserName) && NormalizePhone(account.UserName) == normalizedPhone));
+    }
+
+    private static bool IsValidPhone(string value)
+    {
+        var digits = new string(value.Where(char.IsDigit).ToArray());
+        return digits.Length >= 7 && digits.Length <= 15;
+    }
+
+    private static string NormalizePhone(string value)
+    {
+        var digits = new string(value.Where(char.IsDigit).ToArray());
+        if (digits.StartsWith("00")) digits = digits[2..];
+        if (digits.Length == 10 && digits.StartsWith("0")) digits = "233" + digits[1..];
+        return digits;
+    }
+
 }

@@ -19,7 +19,7 @@
             <div class="hf-login-heading">
                 <span class="hf-login-eyebrow">GET STARTED</span>
                 <h1>Create your account</h1>
-                <p>Create a student account with your email address. We’ll send you a verification code.</p>
+                <p>Use the email address or mobile number on your Pentagon Hostel record. We’ll send you a verification code.</p>
             </div>
 
             <div asp-validation-summary="ModelOnly" class="hf-login-validation" role="alert"></div>
@@ -28,24 +28,13 @@
                 @Html.AntiForgeryToken()
 
                 <div class="hf-login-field">
-                    <label asp-for="FullName"></label>
-                    <input asp-for="FullName"
-                           class="form-control"
-                           placeholder="Enter your full name"
-                           autocomplete="name"
-                           required
-                           autofocus />
-                    <span asp-validation-for="FullName" class="text-danger"></span>
-                </div>
-
-                <div class="hf-login-field">
-                    <label asp-for="Contact">Email address</label>
+                    <label asp-for="Contact"></label>
                     <input asp-for="Contact"
                            class="form-control"
-                           placeholder="you@example.com"
-                           autocomplete="email" inputmode="email"
+                           placeholder="Email address or mobile number"
+                           autocomplete="username"
                            required
-                           />
+                           autofocus />
                     <span asp-validation-for="Contact" class="text-danger"></span>
                 </div>
 
@@ -55,7 +44,7 @@
             </form>
 
             <p class="hf-login-access-note">
-                Public registration creates a Student account. Hostel staff accounts are created by an administrator.
+                Sign-up is available only for Student and Staff records already registered with Pentagon Hostel.
             </p>
 
             <p class="hf-registration-return">

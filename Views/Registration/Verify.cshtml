@@ -19,7 +19,7 @@
             <div class="hf-login-heading">
                 <span class="hf-login-eyebrow">CONTACT VERIFICATION</span>
                 <h1>Verify your details</h1>
-                <p>Enter the six-digit verification code sent to your email address.</p>
+                <p>Enter the six-digit code sent by @((string.Equals(ViewBag.VerificationChannel as string, "sms", StringComparison.OrdinalIgnoreCase)) ? "text message" : "email") to @ViewBag.VerificationDestination.</p>
             </div>
 
             @if (ViewBag.DevelopmentOtpNotice is string notice)
@@ -68,5 +68,25 @@
 </section>
 
 @section Scripts {
+    <script>
+        (() => {
+            const input = document.querySelector(".hf-otp-input");
+            const form = input?.form;
+            if (!input || !form || !window.isSecureContext || !("OTPCredential" in window)) return;
+
+            let request;
+            input.addEventListener("focus", () => {
+                request = new AbortController();
+                navigator.credentials.get({ otp: { transport: ["sms"] }, signal: request.signal })
+                    .then(credential => {
+                        input.value = credential.code;
+                        input.dispatchEvent(new Event("input", { bubbles: true }));
+                    })
+                    .catch(() => { });
+            }, { once: true });
+
+            form.addEventListener("submit", () => request?.abort(), { once: true });
+        })();
+    </script>
     <partial name="_ValidationScriptsPartial" />
 }

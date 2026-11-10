@@ -5,13 +5,8 @@ namespace campusfix.Models;
 public class RegistrationStartViewModel
 {
     [Required]
-    [Display(Name = "Email address")]
+    [Display(Name = "Email address or mobile number")]
     public string Contact { get; set; } = "";
-
-    [Required]
-    [StringLength(100, MinimumLength = 2)]
-    [Display(Name = "Full name")]
-    public string? FullName { get; set; }
 }
 
 public class RegistrationVerifyViewModel

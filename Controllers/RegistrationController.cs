@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Net;
 using System.Net.Mail;
+using System.Net.Http.Headers;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -21,19 +22,22 @@ public class RegistrationController : Controller
     private readonly IConfiguration _configuration;
     private readonly IWebHostEnvironment _environment;
     private readonly ILogger<RegistrationController> _logger;
+    private readonly IHttpClientFactory _httpClientFactory;
 
     public RegistrationController(
         UserManager<HostelFixUser> userManager,
         SignInManager<HostelFixUser> signInManager,
         IConfiguration configuration,
         IWebHostEnvironment environment,
-        ILogger<RegistrationController> logger)
+        ILogger<RegistrationController> logger,
+        IHttpClientFactory httpClientFactory)
     {
         _userManager = userManager;
         _signInManager = signInManager;
         _configuration = configuration;
         _environment = environment;
         _logger = logger;
+        _httpClientFactory = httpClientFactory;
     }
 
     [HttpGet]
@@ -54,67 +58,83 @@ public class RegistrationController : Controller
         var contact = model.Contact.Trim();
         var isDevelopment = _environment.IsDevelopment();
 
-        if (!IsValidEmail(contact) && !(isDevelopment && IsValidPhone(contact)))
+        if (!IsValidEmail(contact) && !IsValidPhone(contact))
         {
             ModelState.AddModelError(nameof(model.Contact),
-                isDevelopment
-                    ? "Enter a valid email address or phone number."
-                    : "Enter a valid email address.");
+                "Enter a valid email address or mobile number.");
             return View("Register", model);
         }
 
-        if (!isDevelopment && string.IsNullOrWhiteSpace(model.FullName))
-        {
-            ModelState.AddModelError(nameof(model.FullName), "Enter your full name.");
-            return View("Register", model);
-        }
-
-        var existingUser = await FindExistingAccountAsync(contact);
-        if (existingUser is not null)
-        {
-            var contactType = contact.Contains('@') ? "email address" : "phone number";
-            ModelState.AddModelError(nameof(model.Contact),
-                $"An account already exists with this {contactType}. Please sign in instead.");
-            return View("Register", model);
-        }
-
+        var registeredUser = await FindRegistrationUserAsync(contact);
         var records = _configuration.GetSection("DevelopmentRegistration:Records")
             .Get<List<DevelopmentRegistrationRecord>>() ?? new();
-        var record = isDevelopment
+        var demoRecord = isDevelopment && registeredUser is null
             ? records.FirstOrDefault(r => ContactsMatch(r.Contact, contact))
             : null;
 
-        if (isDevelopment && (record is null || !IsAllowedDemoRole(record.Role)))
+        if ((registeredUser is null && demoRecord is null) ||
+            (demoRecord is not null && !IsAllowedDemoRole(demoRecord.Role)))
         {
-            ModelState.AddModelError("", "We could not verify those details. Check them and try again.");
+            ModelState.AddModelError("", "We couldn’t find an eligible Student or Staff record for those details. Use the email or mobile number on your Pentagon Hostel record, or contact the hostel administrator.");
+            return View("Register", model);
+        }
+
+        IList<string> registeredRoles = registeredUser is null
+            ? new List<string>()
+            : await _userManager.GetRolesAsync(registeredUser);
+        if (registeredUser is not null &&
+            (!registeredUser.IsActive || !IsEligibleRegistrationRole(registeredRoles)))
+        {
+            ModelState.AddModelError("", "We couldn’t find an eligible Student or Staff record for those details. Use the email or mobile number on your Pentagon Hostel record, or contact the hostel administrator.");
             return View("Register", model);
         }
 
         var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
-        var fullName = record?.FullName ?? model.FullName!.Trim();
-        var role = record?.Role ?? "Student";
-        var block = record?.Block ?? "";
-        var hostelId = record?.HostelId ?? "pentagon";
+        bool isEmail = IsValidEmail(contact);
+        var canonicalContact = registeredUser is null
+            ? demoRecord!.Contact.Trim()
+            : isEmail
+                ? registeredUser.Email ?? registeredUser.UserName ?? contact
+                : registeredUser.PhoneNumber ?? registeredUser.UserName ?? contact;
+        var fullName = registeredUser?.FullName ?? demoRecord!.FullName;
+        var role = registeredUser is null
+            ? demoRecord!.Role
+            : registeredRoles.Contains("Student", StringComparer.OrdinalIgnoreCase) ? "Student" : "Staff";
+        var block = registeredUser?.Block ?? demoRecord?.Block ?? "";
+        var hostelId = registeredUser?.HostelId ?? demoRecord?.HostelId ?? "pentagon";
 
         if (!isDevelopment)
         {
             try
             {
-                await SendVerificationEmailAsync(contact, fullName, code);
+                if (isEmail)
+                {
+                    if (!IsValidEmail(canonicalContact))
+                        throw new InvalidOperationException("The account does not have a valid registered email address.");
+                    await SendVerificationEmailAsync(canonicalContact, fullName, code);
+                }
+                else
+                {
+                    if (!IsValidPhone(canonicalContact))
+                        throw new InvalidOperationException("The account does not have a valid registered mobile number.");
+                    await SendVerificationSmsAsync(canonicalContact, code);
+                }
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Registration verification email could not be sent.");
+                _logger.LogError(ex, "Registration verification code could not be sent.");
                 ModelState.AddModelError("", "We could not send a verification code right now. Please try again later.");
                 return View("Register", model);
             }
         }
 
-        HttpContext.Session.SetString(Prefix + "Contact", record?.Contact.Trim() ?? contact);
+        HttpContext.Session.SetString(Prefix + "Contact", canonicalContact);
         HttpContext.Session.SetString(Prefix + "FullName", fullName);
         HttpContext.Session.SetString(Prefix + "Block", block);
         HttpContext.Session.SetString(Prefix + "Role", role);
         HttpContext.Session.SetString(Prefix + "HostelId", hostelId);
+        HttpContext.Session.SetString(Prefix + "UserId", registeredUser?.Id ?? "");
+        HttpContext.Session.SetString(Prefix + "Channel", isEmail ? "email" : "sms");
         HttpContext.Session.SetString(Prefix + "OtpHash", HashCode(code));
         HttpContext.Session.SetString(Prefix + "OtpExpiry",
             DateTimeOffset.UtcNow.Add(OtpLifetime).ToUnixTimeSeconds().ToString());
@@ -129,7 +149,7 @@ public class RegistrationController : Controller
                 "DEVELOPMENT DEMO ONLY: This simulated code was not sent by SMS or email.";
             _logger.LogInformation(
                 "Development registration OTP generated for test contact {Contact}. No message was sent.",
-                MaskContact(contact));
+                MaskContact(canonicalContact));
         }
 
         return RedirectToAction(nameof(Verify));
@@ -141,6 +161,8 @@ public class RegistrationController : Controller
         if (string.IsNullOrEmpty(HttpContext.Session.GetString(Prefix + "OtpHash")))
             return RedirectToAction(nameof(Register));
 
+        ViewBag.VerificationChannel = HttpContext.Session.GetString(Prefix + "Channel");
+        ViewBag.VerificationDestination = MaskContact(HttpContext.Session.GetString(Prefix + "Contact") ?? "");
         ViewBag.DevelopmentOtp = TempData["DevelopmentOtp"];
         ViewBag.DevelopmentOtpNotice = TempData["DevelopmentOtpNotice"];
         return View(new RegistrationVerifyViewModel());
@@ -223,15 +245,65 @@ public class RegistrationController : Controller
         var role = HttpContext.Session.GetString(Prefix + "Role");
         var block = HttpContext.Session.GetString(Prefix + "Block");
         var hostelId = HttpContext.Session.GetString(Prefix + "HostelId");
+        var registeredUserId = HttpContext.Session.GetString(Prefix + "UserId");
+        var channel = HttpContext.Session.GetString(Prefix + "Channel");
 
-        if (string.Equals(role, "Security", StringComparison.OrdinalIgnoreCase) &&
-            string.IsNullOrWhiteSpace(block))
+        if (!string.IsNullOrWhiteSpace(registeredUserId))
         {
-            ModelState.AddModelError(string.Empty, "The Security worker account needs an assigned block before it can be created.");
-            ViewBag.FullName = fullName;
-            ViewBag.Contact = contact;
-            ViewBag.Block = block;
-            return View(model);
+            var registeredUser = await _userManager.FindByIdAsync(registeredUserId);
+            if (registeredUser is null || !registeredUser.IsActive)
+            {
+                ClearRegistrationSession();
+                ModelState.AddModelError(string.Empty, "That Pentagon Hostel account is no longer available. Please contact the hostel administrator.");
+                return View(model);
+            }
+
+            var registeredRoles = await _userManager.GetRolesAsync(registeredUser);
+            if (!IsEligibleRegistrationRole(registeredRoles))
+            {
+                ClearRegistrationSession();
+                return RedirectToAction(nameof(Register));
+            }
+
+            if (string.Equals(channel, "email", StringComparison.OrdinalIgnoreCase))
+            {
+                registeredUser.Email ??= contact;
+                registeredUser.EmailConfirmed = true;
+            }
+            else
+            {
+                registeredUser.PhoneNumber ??= contact;
+                registeredUser.PhoneNumberConfirmed = true;
+            }
+
+            var updateResult = await _userManager.UpdateAsync(registeredUser);
+            if (!updateResult.Succeeded)
+            {
+                foreach (var error in updateResult.Errors)
+                    ModelState.AddModelError(string.Empty, error.Description);
+                ViewBag.FullName = fullName;
+                ViewBag.Contact = contact;
+                ViewBag.Block = block;
+                return View(model);
+            }
+
+            var passwordToken = await _userManager.GeneratePasswordResetTokenAsync(registeredUser);
+            var passwordResult = await _userManager.ResetPasswordAsync(registeredUser, passwordToken, model.Password);
+            if (!passwordResult.Succeeded)
+            {
+                foreach (var error in passwordResult.Errors)
+                    ModelState.AddModelError(string.Empty, error.Description);
+                ViewBag.FullName = fullName;
+                ViewBag.Contact = contact;
+                ViewBag.Block = block;
+                return View(model);
+            }
+
+            await _signInManager.SignInAsync(registeredUser, isPersistent: false);
+            ClearRegistrationSession();
+            return registeredRoles.Contains("Student", StringComparer.OrdinalIgnoreCase)
+                ? RedirectToAction("Index", "Home")
+                : RedirectToAction("Admin", "Home");
         }
 
         if (string.IsNullOrWhiteSpace(contact) ||
@@ -243,7 +315,7 @@ public class RegistrationController : Controller
             return RedirectToAction(nameof(Register));
         }
 
-        if (await FindExistingAccountAsync(contact) is not null)
+        if (await FindRegistrationUserAsync(contact) is not null)
         {
             ClearRegistrationSession();
             var contactType = contact.Contains('@') ? "email address" : "phone number";
@@ -252,7 +324,7 @@ public class RegistrationController : Controller
             return RedirectToAction("Login", "Account");
         }
 
-        var isEmail = contact.Contains('@');
+        var isEmail = string.Equals(channel, "email", StringComparison.OrdinalIgnoreCase);
 
         var user = new HostelFixUser
         {
@@ -281,8 +353,7 @@ public class RegistrationController : Controller
             return View(model);
         }
 
-        var roleToAssign = string.Equals(role, "Security", StringComparison.OrdinalIgnoreCase) ? "Worker" : role;
-        var roleResult = await _userManager.AddToRoleAsync(user, roleToAssign);
+        var roleResult = await _userManager.AddToRoleAsync(user, role);
 
         if (!roleResult.Succeeded)
         {
@@ -300,14 +371,14 @@ public class RegistrationController : Controller
         await _signInManager.SignInAsync(user, isPersistent: false);
         ClearRegistrationSession();
 
-        return role == "Student"
+        return string.Equals(role, "Student", StringComparison.OrdinalIgnoreCase)
             ? RedirectToAction("Index", "Home")
             : RedirectToAction("Admin", "Home");
     }
 
-    private async Task<HostelFixUser?> FindExistingAccountAsync(string contact)
+    private async Task<HostelFixUser?> FindRegistrationUserAsync(string contact)
     {
-        if (contact.Contains('@'))
+        if (IsValidEmail(contact))
         {
             return await _userManager.FindByEmailAsync(contact)
                 ?? await _userManager.FindByNameAsync(contact);
@@ -316,12 +387,24 @@ public class RegistrationController : Controller
         var normalizedPhone = NormalizePhone(contact);
 
         var phoneUsers = await _userManager.Users
-            .Where(user => user.PhoneNumber != null)
+            .Where(user => user.PhoneNumber != null || user.UserName != null)
             .ToListAsync();
 
         return phoneUsers.FirstOrDefault(user =>
-            NormalizePhone(user.PhoneNumber!) == normalizedPhone)
+            (!string.IsNullOrWhiteSpace(user.PhoneNumber) && NormalizePhone(user.PhoneNumber) == normalizedPhone) ||
+            (!string.IsNullOrWhiteSpace(user.UserName) && NormalizePhone(user.UserName) == normalizedPhone))
             ?? await _userManager.FindByNameAsync(contact);
+    }
+
+    private static bool IsEligibleRegistrationRole(IList<string> roles)
+    {
+        if (roles.Contains("Student", StringComparer.OrdinalIgnoreCase))
+            return true;
+
+        return roles.Any(role => new[]
+        {
+            "Staff", "Porter", "Worker", "ChiefPorter", "HostelAdministrator"
+        }.Contains(role, StringComparer.OrdinalIgnoreCase));
     }
 
     private static bool IsValidEmail(string contact)
@@ -363,6 +446,47 @@ public class RegistrationController : Controller
         await client.SendMailAsync(message);
     }
 
+    private async Task SendVerificationSmsAsync(string to, string code)
+    {
+        string accountSid = _configuration["Sms:TwilioAccountSid"] ?? "";
+        string authToken = _configuration["Sms:TwilioAuthToken"] ?? "";
+        string messagingServiceSid = _configuration["Sms:TwilioMessagingServiceSid"] ?? "";
+        string from = _configuration["Sms:TwilioFrom"] ?? "";
+
+        if (string.IsNullOrWhiteSpace(accountSid) || string.IsNullOrWhiteSpace(authToken) ||
+            (string.IsNullOrWhiteSpace(messagingServiceSid) && string.IsNullOrWhiteSpace(from)))
+            throw new InvalidOperationException("SMS verification settings are not configured.");
+
+        var webOtpDomain = _configuration["Sms:WebOtpDomain"]
+            ?? _configuration["RENDER_EXTERNAL_HOSTNAME"];
+        bool hasTrustedWebOtpDomain = !string.IsNullOrWhiteSpace(webOtpDomain) &&
+            Uri.CheckHostName(webOtpDomain) == UriHostNameType.Dns;
+        string smsBody = $"Your HostelFix verification code is {code}. It expires in 10 minutes.";
+        if (hasTrustedWebOtpDomain)
+            smsBody += $"\n@{webOtpDomain} #{code}";
+
+        var form = new Dictionary<string, string>
+        {
+            ["To"] = "+" + NormalizePhone(to),
+            ["Body"] = smsBody
+        };
+        form[string.IsNullOrWhiteSpace(messagingServiceSid) ? "From" : "MessagingServiceSid"] =
+            string.IsNullOrWhiteSpace(messagingServiceSid) ? from : messagingServiceSid;
+
+        using var request = new HttpRequestMessage(
+            HttpMethod.Post,
+            $"https://api.twilio.com/2010-04-01/Accounts/{Uri.EscapeDataString(accountSid)}/Messages.json")
+        {
+            Content = new FormUrlEncodedContent(form)
+        };
+        var credentials = Convert.ToBase64String(Encoding.ASCII.GetBytes($"{accountSid}:{authToken}"));
+        request.Headers.Authorization = new AuthenticationHeaderValue("Basic", credentials);
+
+        using var response = await _httpClientFactory.CreateClient().SendAsync(request);
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException("The SMS provider rejected the verification message.");
+    }
+
     private static bool ContactsMatch(string registered, string supplied)
     {
         if (registered.Contains('@') || supplied.Contains('@'))
@@ -390,7 +514,7 @@ public class RegistrationController : Controller
     {
         foreach (var key in new[]
         {
-            "Contact", "FullName", "Block", "Role", "HostelId",
+            "Contact", "FullName", "Block", "Role", "HostelId", "UserId", "Channel",
             "OtpHash", "OtpExpiry", "Attempts", "Verified"
         })
         {
@@ -399,7 +523,7 @@ public class RegistrationController : Controller
     }
 
     private static bool IsAllowedDemoRole(string role) =>
-        new[] { "Student", "Staff", "Porter", "Security", "ChiefPorter" }
+        new[] { "Student", "Staff" }
             .Contains(role, StringComparer.OrdinalIgnoreCase);
 
     private static string HashCode(string code) =>
