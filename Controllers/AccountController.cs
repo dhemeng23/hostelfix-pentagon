@@ -56,7 +56,7 @@ public class AccountController : Controller
         var user = await FindUserForLoginAsync(username.Trim());
         if (user is null || !user.IsActive)
         {
-            ModelState.AddModelError(string.Empty, "Those sign-in details could not be verified.");
+            ModelState.AddModelError(string.Empty, "Those sign in details could not be verified.");
             return View();
         }
 
@@ -69,7 +69,7 @@ public class AccountController : Controller
 
         if (!roleMatches)
         {
-            ModelState.AddModelError(string.Empty, "Those sign-in details could not be verified for the selected account type.");
+            ModelState.AddModelError(string.Empty, "Those sign in details could not be verified for the selected account type.");
             return View();
         }
 
@@ -79,7 +79,7 @@ public class AccountController : Controller
         if (result.Succeeded)
             return await RoleLandingAsync(returnUrl);
 
-        ModelState.AddModelError(string.Empty, "Those sign-in details could not be verified.");
+        ModelState.AddModelError(string.Empty, "Those sign in details could not be verified.");
         return View();
     }
 

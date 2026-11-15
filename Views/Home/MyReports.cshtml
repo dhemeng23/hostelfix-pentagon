@@ -34,11 +34,11 @@
                     @foreach (var issue in issues)
                     {
                         <tr>
-                            <td class="report-id">@(string.IsNullOrWhiteSpace(issue.Reference) ? $"HF-{issue.Id:D6}" : issue.Reference)</td>
+                            <td class="report-id">@((string.IsNullOrWhiteSpace(issue.Reference) ? $"PF {issue.Id:D6}" : issue.Reference).Replace('-', ' ').Replace('—', ' '))</td>
                             <td class="report-title">@issue.Title</td>
                             <td>@(string.IsNullOrWhiteSpace(issue.Category) ? "Other" : issue.Category)</td>
                             <td>@issue.Location</td>
-                            <td>@(issue.CreatedAt?.ToLocalTime().ToString("dd MMM yyyy") ?? "—")</td>
+                            <td>@(issue.CreatedAt?.ToLocalTime().ToString("dd MMM yyyy") ?? "Not recorded")</td>
                             <td><span class="status-badge @issue.Status?.ToLower().Replace(" ", "-")">@issue.Status</span></td>
                             <td><a asp-controller="Home" asp-action="ReportDetails" asp-route-id="@issue.Id">View details</a></td>
                         </tr>

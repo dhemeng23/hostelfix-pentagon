@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <title>@ViewData["Title"] - PentFix</title>
+    <title>@ViewData["Title"] | PentFix</title>
     <link rel="icon" type="image/x-icon" href="~/favicon.ico" asp-append-version="true" />
 
     <script type="importmap"></script>
@@ -88,6 +88,12 @@
                             </a>
                         </li>
 
+                        <li class="nav-item">
+                            <a class="nav-link" asp-area="" asp-controller="Announcements" asp-action="Index">
+                                Announcements
+                            </a>
+                        </li>
+
                         @if (User.Identity?.IsAuthenticated == true &&
                              (User.IsInRole("HostelAdministrator") || User.IsInRole("ChiefPorter") ||
                               User.IsInRole("Porter") || User.IsInRole("Staff") || User.IsInRole("Worker")))
@@ -145,7 +151,7 @@
                                    asp-area=""
                                    asp-controller="Home"
                                    asp-action="Notifications">
-                                    Notifications
+                                    Report Notifications
                                     @if (unreadNotificationCount > 0)
                                     {
                                         <span class="badge rounded-pill bg-danger ms-1">

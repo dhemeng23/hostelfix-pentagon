@@ -1,7 +1,8 @@
 @{
     ViewData["Title"] = "Report Submitted";
     var reportId = ViewBag.ReportId is int id ? id : 0;
-    var reference = ViewBag.ReportReference as string ?? $"PF-{reportId:D5}";
+    var reference = (ViewBag.ReportReference as string ?? $"PF {reportId:D5}")
+        .Replace('-', ' ').Replace('—', ' ');
 }
 
 <div class="report-page">
@@ -12,7 +13,7 @@
             <h1>REPORT RECEIVED</h1>
             <p>
                 Your report has been submitted successfully.
-                Keep your reference number for future follow-up.
+                Keep your reference number for future follow up.
             </p>
         </div>
 

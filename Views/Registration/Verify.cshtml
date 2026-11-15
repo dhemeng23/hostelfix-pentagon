@@ -19,7 +19,7 @@
             <div class="hf-login-heading">
                 <span class="hf-login-eyebrow">CONTACT VERIFICATION</span>
                 <h1>Verify your details</h1>
-                <p>Enter the six-digit code sent by @((string.Equals(ViewBag.VerificationChannel as string, "sms", StringComparison.OrdinalIgnoreCase)) ? "text message" : "email") to @ViewBag.VerificationDestination.</p>
+                <p>Enter the six digit code sent by @((string.Equals(ViewBag.VerificationChannel as string, "sms", StringComparison.OrdinalIgnoreCase)) ? "text message" : "email") to @ViewBag.VerificationDestination.</p>
             </div>
 
             @if (ViewBag.DevelopmentOtpNotice is string notice)

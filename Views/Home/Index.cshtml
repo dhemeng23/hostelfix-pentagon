@@ -12,7 +12,7 @@
         <p class="hero-label">PENTAGON HOSTEL COMMUNITY</p>
         <h1>PENTFIX</h1>
         <p class="hero-subtitle">A better hostel starts with us.</p>
-        <p class="hero-description">A community space for Pentagon Hostel residents, JCR updates and room-based maintenance reports.</p>
+        <p class="hero-description">A community space for Pentagon Hostel residents, JCR updates and maintenance reports for assigned rooms.</p>
         @if (User.IsInRole("Student"))
         {
             <a asp-controller="Home" asp-action="Report" class="report-button">REPORT AN ISSUE <span>→</span></a>
@@ -39,7 +39,7 @@
         <p>Find useful Pentagon Hostel and JCR community information.</p>
     </div>
     <div class="info-card">
-        <h3>Room-Based Reports</h3>
+        <h3>Room Reports</h3>
         <p>Students can report issues in their assigned room and track progress.</p>
     </div>
     <div class="info-card">

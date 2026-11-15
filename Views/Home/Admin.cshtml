@@ -97,9 +97,9 @@
                                     <strong>@issue.Title</strong>
                                     <span class="hf-category">@(string.IsNullOrWhiteSpace(issue.Category) ? "Other" : issue.Category)</span>
                                 </td>
-                                <td>@(string.IsNullOrWhiteSpace(issue.Block) ? "—" : issue.Block)</td>
+                                <td>@(string.IsNullOrWhiteSpace(issue.Block) ? "Not assigned" : issue.Block)</td>
                                 <td>@issue.Location</td>
-                                <td>@(issue.CreatedAt?.ToLocalTime().ToString("dd MMM yyyy") ?? "—")</td>
+                                <td>@(issue.CreatedAt?.ToLocalTime().ToString("dd MMM yyyy") ?? "Not recorded")</td>
                                 <td>
                                     <span class="status-badge @statusClass">@issue.Status</span>
                                 </td>

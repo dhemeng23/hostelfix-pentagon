@@ -85,8 +85,8 @@ builder.Services.AddRateLimiter(options =>
             : "Too many login attempts";
 
         string message = isReportSubmission
-            ? "HostelFix has temporarily limited report submissions from this connection."
-            : "For your security, HostelFix has temporarily limited login requests from this connection.";
+            ? "PentFix has temporarily limited report submissions from this connection."
+            : "For your security, PentFix has temporarily limited login requests from this connection.";
 
         string waitMessage = isReportSubmission
             ? "The limit is five reports per hour. Please wait up to 60 minutes before submitting another report."

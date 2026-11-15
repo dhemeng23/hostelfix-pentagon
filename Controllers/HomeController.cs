@@ -190,7 +190,7 @@ public class HomeController : Controller
             _context.Issues.Add(issue);
             await _context.SaveChangesAsync();
 
-            issue.Reference = $"PF-{now:yyMMdd}-{issue.Id:D5}";
+            issue.Reference = $"PF {now:yyMMdd} {issue.Id:D5}";
             _context.IssueStatusHistories.Add(new IssueStatusHistory
             {
                 IssueId = issue.Id,
@@ -698,10 +698,10 @@ public class HomeController : Controller
             .Select(group => new SelectListItem
             {
                 Value = group.Key,
-                Text = group.First().FullName + " — " + string.Join(", ", group.Select(x => x.Name).Distinct()) +
+                Text = group.First().FullName + " (" + string.Join(", ", group.Select(x => x.Name).Distinct()) + ")" +
                     (string.IsNullOrWhiteSpace(group.First().Block)
                         ? ""
-                        : " — " + (new[] { "A", "B", "C" }.Contains(group.First().Block) ? "Block " : "") + group.First().Block)
+                        : " · " + (new[] { "A", "B", "C" }.Contains(group.First().Block) ? "Block " : "") + group.First().Block)
             })
             .OrderBy(item => item.Text)
             .ToList();

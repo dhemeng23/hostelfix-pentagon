@@ -14,4 +14,5 @@ public class HostelFixContext : IdentityDbContext<HostelFixUser>
     public DbSet<Issue> Issues => Set<Issue>();
     public DbSet<IssueStatusHistory> IssueStatusHistories => Set<IssueStatusHistory>();
     public DbSet<HostelFixNotification> Notifications => Set<HostelFixNotification>();
+    public DbSet<HostelAnnouncement> Announcements => Set<HostelAnnouncement>();
 }

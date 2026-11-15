@@ -13,7 +13,7 @@ public class RegistrationVerifyViewModel
 {
     [Required]
     [StringLength(6, MinimumLength = 6)]
-    [RegularExpression(@"^\d{6}$", ErrorMessage = "Enter the six-digit code.")]
+    [RegularExpression(@"^\d{6}$", ErrorMessage = "Enter the six digit code.")]
     [Display(Name = "Verification code")]
     public string Code { get; set; } = "";
 }

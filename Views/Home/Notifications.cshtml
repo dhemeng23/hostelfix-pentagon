@@ -1,19 +1,25 @@
 @model IEnumerable<campusfix.Models.HostelFixNotification>
 
 @{
-    ViewData["Title"] = "Notifications";
+    ViewData["Title"] = "Report Notifications";
+    var notifications = Model?.ToList() ?? new List<campusfix.Models.HostelFixNotification>();
+    var unreadCount = notifications.Count(item => !item.IsRead);
 }
 
 <div class="container py-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <p class="text-uppercase text-muted small mb-1">PENTFIX</p>
-            <h1 class="h3 mb-0">Notifications</h1>
+            <h1 class="h3 mb-1">Report notifications</h1>
+            <p class="text-muted mb-0">Updates about reports you submitted or work assigned to you.</p>
         </div>
-        <span class="text-muted small">@Model.Count() alert(s)</span>
+        <div class="text-end text-muted small">
+            <div>@notifications.Count notification(s)</div>
+            <div>@unreadCount unread</div>
+        </div>
     </div>
 
-    @if (!Model.Any())
+    @if (!notifications.Any())
     {
         <div class="card border-0 shadow-sm">
             <div class="card-body py-5 text-center">
@@ -25,14 +31,14 @@
     else
     {
         <div class="d-grid gap-3">
-            @foreach (var notification in Model)
+            @foreach (var notification in notifications)
             {
                 <div class="card border-0 shadow-sm @(notification.IsRead ? "" : "border-start border-4 border-primary")">
                     <div class="card-body">
                         <div class="d-flex justify-content-between gap-3 align-items-start">
                             <div>
                                 <h2 class="h6 mb-1">@notification.Title</h2>
-                                <p class="mb-2">@notification.Message</p>
+                                <p class="mb-2">@notification.Message.Replace('-', ' ').Replace('—', ' ')</p>
                                 <small class="text-muted">@notification.CreatedAt.ToLocalTime().ToString("MMM d, yyyy 'at' h:mm tt")</small>
                                 @if (notification.IssueId.HasValue)
                                 {

@@ -59,16 +59,18 @@
                         {
                             var searchText = string.Join(" ", new[] { account.FullName, account.Email, account.PhoneNumber ?? "", string.Join(" ", account.Roles), account.Block ?? "", account.RoomNumber ?? "" });
                             <tr class="account-row" data-search="@searchText">
-                                <td>@account.FullName</td><td>@account.Email</td><td>@(account.PhoneNumber ?? "—")</td>
-                                <td>@(string.IsNullOrWhiteSpace(account.Block) ? "—" : account.Block)</td>
+                                <td>@account.FullName</td><td>@account.Email</td><td>@(account.PhoneNumber ?? "Not provided")</td>
+                                <td>@(string.IsNullOrWhiteSpace(account.Block) ? "Not assigned" : account.Block)</td>
                                 <td>@(string.IsNullOrWhiteSpace(account.RoomNumber) ? "Needs assignment" : account.RoomNumber)</td>
                                 <td>@(account.IsActive ? "Active" : "Inactive")</td>
                                 <td>
-                                    <a asp-controller="AccountManagement" asp-action="EditRoom" asp-route-id="@account.Id" class="btn btn-sm btn-outline-primary me-1">Assign room</a>
-                                    <form asp-controller="AccountManagement" asp-action="Delete" method="post" onsubmit="return confirm('Delete this student account? Existing reports will be preserved.');">
-                                        @Html.AntiForgeryToken()<input type="hidden" name="id" value="@account.Id" />
-                                        <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
-                                    </form>
+                                    <div class="d-flex flex-wrap align-items-center gap-2">
+                                        <a asp-controller="AccountManagement" asp-action="EditRoom" asp-route-id="@account.Id" class="btn btn-sm btn-outline-primary">Assign room</a>
+                                        <form asp-controller="AccountManagement" asp-action="Delete" method="post" class="m-0" onsubmit="return confirm('Delete this student account? Existing reports will be preserved.');">
+                                            @Html.AntiForgeryToken()<input type="hidden" name="id" value="@account.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                        </form>
+                                    </div>
                                 </td>
                             </tr>
                         }
@@ -96,8 +98,8 @@
                         {
                             var searchText = string.Join(" ", new[] { account.FullName, account.Email, account.PhoneNumber ?? "", string.Join(" ", account.Roles), account.Block ?? "" });
                             <tr class="account-row" data-search="@searchText">
-                                <td>@account.FullName</td><td>@account.Email</td><td>@(account.PhoneNumber ?? "—")</td><td>@string.Join(", ", account.Roles)</td>
-                                <td>@(string.IsNullOrWhiteSpace(account.Block) ? "—" : account.Block)</td>
+                                <td>@account.FullName</td><td>@account.Email</td><td>@(account.PhoneNumber ?? "Not provided")</td><td>@string.Join(", ", account.Roles)</td>
+                                <td>@(string.IsNullOrWhiteSpace(account.Block) ? "Not assigned" : account.Block)</td>
                                 <td>@(account.IsActive ? "Active" : "Inactive")</td>
                                 <td>
                                     <form asp-controller="AccountManagement" asp-action="Delete" method="post" onsubmit="return confirm('Delete this staff account? Existing reports will be preserved.');">
