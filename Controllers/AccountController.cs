@@ -181,8 +181,8 @@ public class AccountController : Controller
         bool enableSsl = !bool.TryParse(_configuration["Email:EnableSsl"], out var parsedSsl) || parsedSsl;
         using var message = new MailMessage(from, to)
         {
-            Subject = "Reset your HostelFix password",
-            Body = $"We received a request to reset your HostelFix password. Use this link to choose a new password:\n\n{callbackUrl}\n\nIf you did not request this, you can ignore this email.",
+            Subject = "Reset your PentFix password",
+            Body = $"We received a request to reset your PentFix password. Use this link to choose a new password:\n\n{callbackUrl}\n\nIf you did not request this, you can ignore this email.",
             IsBodyHtml = false
         };
         using var client = new SmtpClient(host, port) { EnableSsl = enableSsl };

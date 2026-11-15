@@ -247,6 +247,9 @@ namespace campusfix.PostgreSqlMigrations
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("RoomNumber")
+                        .HasColumnType("text");
+
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("text");
 
@@ -326,6 +329,9 @@ namespace campusfix.PostgreSqlMigrations
 
                     b.Property<string>("Reference")
                         .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("RoomNumber")
                         .HasColumnType("text");
 
                     b.Property<string>("Status")

@@ -16,6 +16,8 @@ public class Issue
 
     public string? Block { get; set; }
 
+    public string? RoomNumber { get; set; }
+
     public string Description { get; set; } = "";
 
     public string Category { get; set; } = "Other";

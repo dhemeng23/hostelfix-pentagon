@@ -11,6 +11,9 @@ namespace campusfix.Controllers;
 [Authorize(Roles = "HostelAdministrator,ChiefPorter")]
 public class AccountManagementController : Controller
 {
+    private static readonly string[] AllowedStudentBlocks =
+        { "A", "B", "C", "Kampala", "Dar Es Salaam", "Nairobi", "Addis Ababa" };
+
     private readonly UserManager<HostelFixUser> _userManager;
     private readonly RoleManager<IdentityRole> _roleManager;
     private readonly HostelFixContext _context;
@@ -62,6 +65,7 @@ public class AccountManagementController : Controller
                 Email = user.Email ?? user.UserName ?? "",
                 PhoneNumber = user.PhoneNumber,
                 Block = user.Block,
+                RoomNumber = user.RoomNumber,
                 HostelId = user.HostelId,
                 IsActive = user.IsActive,
                 Roles = roles
@@ -128,6 +132,16 @@ public class AccountManagementController : Controller
         if ((model.Role == "Student" || model.Role == "Porter") && string.IsNullOrWhiteSpace(model.Block))
             ModelState.AddModelError(nameof(model.Block), "Assign a block or area to this account.");
 
+        if (model.Role == "Student")
+        {
+            if (!string.IsNullOrWhiteSpace(model.Block) &&
+                !AllowedStudentBlocks.Contains(model.Block.Trim(), StringComparer.OrdinalIgnoreCase))
+                ModelState.AddModelError(nameof(model.Block), "Select a valid student residential block or area.");
+
+            if (string.IsNullOrWhiteSpace(model.RoomNumber))
+                ModelState.AddModelError(nameof(model.RoomNumber), "Assign this student a room number.");
+        }
+
         if (model.Role == "Worker")
         {
             var selectedJobType = workerJobTypes.FirstOrDefault(
@@ -145,6 +159,9 @@ public class AccountManagementController : Controller
 
         if (model.Role != "Student" && model.Role != "Staff" && model.Role != "Porter" && model.Role != "Worker")
             model.Block = null;
+
+        if (model.Role != "Student")
+            model.RoomNumber = null;
 
         if (!ModelState.IsValid)
         {
@@ -171,6 +188,7 @@ public class AccountManagementController : Controller
             PhoneNumberConfirmed = false,
             FullName = model.FullName.Trim(),
             Block = string.IsNullOrWhiteSpace(model.Block) ? null : model.Block.Trim(),
+            RoomNumber = string.IsNullOrWhiteSpace(model.RoomNumber) ? null : model.RoomNumber.Trim(),
             JobType = model.JobType,
             HostelId = creator.HostelId,
             IsActive = true
@@ -196,6 +214,72 @@ public class AccountManagementController : Controller
         }
 
         TempData["AccountMessage"] = $"Account created for {user.FullName} ({model.Role}).";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> EditRoom(string id)
+    {
+        if (string.IsNullOrWhiteSpace(id)) return BadRequest();
+
+        var currentUser = await _userManager.GetUserAsync(User);
+        var target = await _userManager.FindByIdAsync(id);
+        if (currentUser is null || target is null) return NotFound();
+        if (target.HostelId != currentUser.HostelId) return Forbid();
+
+        var roles = await _userManager.GetRolesAsync(target);
+        if (!roles.Contains("Student", StringComparer.OrdinalIgnoreCase)) return Forbid();
+
+        ViewBag.StudentName = target.FullName;
+        return View(new UpdateStudentRoomViewModel
+        {
+            Id = target.Id,
+            Block = target.Block ?? "",
+            RoomNumber = target.RoomNumber ?? ""
+        });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditRoom(UpdateStudentRoomViewModel model)
+    {
+        if (string.IsNullOrWhiteSpace(model.Id)) return BadRequest();
+
+        var currentUser = await _userManager.GetUserAsync(User);
+        var target = await _userManager.FindByIdAsync(model.Id);
+        if (currentUser is null || target is null) return NotFound();
+        if (target.HostelId != currentUser.HostelId) return Forbid();
+
+        var roles = await _userManager.GetRolesAsync(target);
+        if (!roles.Contains("Student", StringComparer.OrdinalIgnoreCase)) return Forbid();
+
+        var block = model.Block?.Trim() ?? "";
+        var roomNumber = model.RoomNumber?.Trim() ?? "";
+        var canonicalBlock = AllowedStudentBlocks.FirstOrDefault(value =>
+            string.Equals(value, block, StringComparison.OrdinalIgnoreCase));
+        if (canonicalBlock is null)
+            ModelState.AddModelError(nameof(model.Block), "Select a valid student residential block or area.");
+        if (string.IsNullOrWhiteSpace(roomNumber))
+            ModelState.AddModelError(nameof(model.RoomNumber), "Enter the student's room number.");
+
+        if (!ModelState.IsValid)
+        {
+            ViewBag.StudentName = target.FullName;
+            return View(model);
+        }
+
+        target.Block = canonicalBlock;
+        target.RoomNumber = roomNumber;
+        var updateResult = await _userManager.UpdateAsync(target);
+        if (!updateResult.Succeeded)
+        {
+            foreach (var error in updateResult.Errors)
+                ModelState.AddModelError(string.Empty, error.Description);
+            ViewBag.StudentName = target.FullName;
+            return View(model);
+        }
+
+        TempData["AccountMessage"] = $"Room assignment updated for {target.FullName}.";
         return RedirectToAction(nameof(Index));
     }
 

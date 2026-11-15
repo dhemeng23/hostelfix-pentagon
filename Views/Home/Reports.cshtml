@@ -15,13 +15,14 @@
 <div class="reports-page hf-reports-page">
     <section class="reports-header">
         <div>
-            <span class="reports-eyebrow">HOSTELFIX · PENTAGON HOSTEL</span>
+            <span class="reports-eyebrow">PENTFIX · PENTAGON HOSTEL</span>
             <h1>@(ViewBag.ReportHeading ?? "Hostel Reports")</h1>
             <p>@(ViewBag.ReportDescription ?? "Review maintenance reports and follow each issue through to resolution.")</p>
         </div>
-        <a asp-controller="Home" asp-action="Report" class="reports-action">
-            REPORT AN ISSUE <span>→</span>
-        </a>
+        @if (User.IsInRole("Student"))
+        {
+            <a asp-controller="Home" asp-action="Report" class="reports-action">REPORT AN ISSUE <span>→</span></a>
+        }
     </section>
 
     <section class="report-stats hf-report-stats" aria-label="Report status summary">

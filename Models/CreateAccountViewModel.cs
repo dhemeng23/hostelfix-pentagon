@@ -32,6 +32,10 @@ public class CreateAccountViewModel
     [Display(Name = "Assigned block / area")]
     public string? Block { get; set; }
 
+    [StringLength(20)]
+    [Display(Name = "Student room number")]
+    public string? RoomNumber { get; set; }
+
     [StringLength(40)]
     [Display(Name = "Worker job type")]
     public string? JobType { get; set; }

@@ -76,7 +76,7 @@ public class RegistrationController : Controller
         if ((registeredUser is null && demoRecord is null) ||
             (demoRecord is not null && !IsAllowedDemoRole(demoRecord.Role)))
         {
-            ModelState.AddModelError("", "We couldn’t find an eligible Student or Staff record for those details. Use the email or mobile number on your Pentagon Hostel record, or contact the hostel administrator.");
+            ModelState.AddModelError("", "We couldn’t find an eligible Student record for those details. Use the email or mobile number on your Pentagon Hostel record, or contact the hostel administrator.");
             return View("Register", model);
         }
 
@@ -86,7 +86,19 @@ public class RegistrationController : Controller
         if (registeredUser is not null &&
             (!registeredUser.IsActive || !IsEligibleRegistrationRole(registeredRoles)))
         {
-            ModelState.AddModelError("", "We couldn’t find an eligible Student or Staff record for those details. Use the email or mobile number on your Pentagon Hostel record, or contact the hostel administrator.");
+            ModelState.AddModelError("", "We couldn’t find an eligible Student record for those details. Use the email or mobile number on your Pentagon Hostel record, or contact the hostel administrator.");
+            return View("Register", model);
+        }
+
+        var role = registeredUser is null
+            ? demoRecord!.Role
+            : "Student";
+        var block = registeredUser?.Block ?? demoRecord?.Block ?? "";
+        var roomNumber = registeredUser?.RoomNumber ?? demoRecord?.RoomNumber ?? "";
+        if (string.Equals(role, "Student", StringComparison.OrdinalIgnoreCase) &&
+            (string.IsNullOrWhiteSpace(block) || string.IsNullOrWhiteSpace(roomNumber)))
+        {
+            ModelState.AddModelError("", "Your Pentagon Hostel block and room assignment is missing. Contact the hostel administrator before signing up.");
             return View("Register", model);
         }
 
@@ -113,10 +125,6 @@ public class RegistrationController : Controller
                 ? registeredUser.Email ?? registeredUser.UserName ?? contact
                 : registeredUser.PhoneNumber ?? registeredUser.UserName ?? contact;
         var fullName = registeredUser?.FullName ?? demoRecord!.FullName;
-        var role = registeredUser is null
-            ? demoRecord!.Role
-            : registeredRoles.Contains("Student", StringComparer.OrdinalIgnoreCase) ? "Student" : "Staff";
-        var block = registeredUser?.Block ?? demoRecord?.Block ?? "";
         var hostelId = registeredUser?.HostelId ?? demoRecord?.HostelId ?? "pentagon";
 
         if (!isDevelopment)
@@ -147,6 +155,7 @@ public class RegistrationController : Controller
         HttpContext.Session.SetString(Prefix + "Contact", canonicalContact);
         HttpContext.Session.SetString(Prefix + "FullName", fullName);
         HttpContext.Session.SetString(Prefix + "Block", block);
+        HttpContext.Session.SetString(Prefix + "RoomNumber", roomNumber);
         HttpContext.Session.SetString(Prefix + "Role", role);
         HttpContext.Session.SetString(Prefix + "HostelId", hostelId);
         HttpContext.Session.SetString(Prefix + "UserId", registeredUser?.Id ?? "");
@@ -244,9 +253,18 @@ public class RegistrationController : Controller
             // Refresh the read-only identity details from the source record after OTP verification.
             HttpContext.Session.SetString(Prefix + "FullName", registeredUser.FullName ?? "");
             HttpContext.Session.SetString(Prefix + "Block", registeredUser.Block ?? "");
+            HttpContext.Session.SetString(Prefix + "RoomNumber", registeredUser.RoomNumber ?? "");
             HttpContext.Session.SetString(Prefix + "Role",
-                registeredRoles.Contains("Student", StringComparer.OrdinalIgnoreCase) ? "Student" : "Staff");
+                "Student");
             HttpContext.Session.SetString(Prefix + "HostelId", registeredUser.HostelId ?? "pentagon");
+
+            if (registeredRoles.Contains("Student", StringComparer.OrdinalIgnoreCase) &&
+                (string.IsNullOrWhiteSpace(registeredUser.Block) || string.IsNullOrWhiteSpace(registeredUser.RoomNumber)))
+            {
+                ClearRegistrationSession();
+                ModelState.AddModelError(string.Empty, "Your Pentagon Hostel block and room assignment is missing. Contact the hostel administrator before signing up.");
+                return View(model);
+            }
         }
 
         HttpContext.Session.SetInt32(Prefix + "Verified", 1);
@@ -263,6 +281,7 @@ public class RegistrationController : Controller
         ViewBag.FullName = HttpContext.Session.GetString(Prefix + "FullName");
         ViewBag.Contact = HttpContext.Session.GetString(Prefix + "Contact");
         ViewBag.Block = HttpContext.Session.GetString(Prefix + "Block");
+        ViewBag.RoomNumber = HttpContext.Session.GetString(Prefix + "RoomNumber");
 
         return View(new RegistrationCompleteViewModel());
     }
@@ -280,6 +299,7 @@ public class RegistrationController : Controller
             ViewBag.FullName = HttpContext.Session.GetString(Prefix + "FullName");
             ViewBag.Contact = HttpContext.Session.GetString(Prefix + "Contact");
             ViewBag.Block = HttpContext.Session.GetString(Prefix + "Block");
+            ViewBag.RoomNumber = HttpContext.Session.GetString(Prefix + "RoomNumber");
             return View(model);
         }
 
@@ -287,6 +307,7 @@ public class RegistrationController : Controller
         var fullName = HttpContext.Session.GetString(Prefix + "FullName");
         var role = HttpContext.Session.GetString(Prefix + "Role");
         var block = HttpContext.Session.GetString(Prefix + "Block");
+        var roomNumber = HttpContext.Session.GetString(Prefix + "RoomNumber");
         var hostelId = HttpContext.Session.GetString(Prefix + "HostelId");
         var registeredUserId = HttpContext.Session.GetString(Prefix + "UserId");
         var channel = HttpContext.Session.GetString(Prefix + "Channel");
@@ -327,6 +348,7 @@ public class RegistrationController : Controller
                 ViewBag.FullName = fullName;
                 ViewBag.Contact = contact;
                 ViewBag.Block = block;
+                ViewBag.RoomNumber = roomNumber;
                 return View(model);
             }
 
@@ -339,6 +361,7 @@ public class RegistrationController : Controller
                 ViewBag.FullName = fullName;
                 ViewBag.Contact = contact;
                 ViewBag.Block = block;
+                ViewBag.RoomNumber = roomNumber;
                 return View(model);
             }
 
@@ -378,6 +401,7 @@ public class RegistrationController : Controller
             PhoneNumberConfirmed = !isEmail,
             FullName = fullName,
             Block = string.IsNullOrWhiteSpace(block) ? null : block,
+            RoomNumber = string.IsNullOrWhiteSpace(roomNumber) ? null : roomNumber,
             JobType = string.Equals(role, "Security", StringComparison.OrdinalIgnoreCase) ? "Security" : null,
             HostelId = string.IsNullOrWhiteSpace(hostelId) ? "pentagon" : hostelId,
             IsActive = true
@@ -393,6 +417,7 @@ public class RegistrationController : Controller
             ViewBag.FullName = fullName;
             ViewBag.Contact = contact;
             ViewBag.Block = block;
+            ViewBag.RoomNumber = roomNumber;
             return View(model);
         }
 
@@ -408,6 +433,7 @@ public class RegistrationController : Controller
             ViewBag.FullName = fullName;
             ViewBag.Contact = contact;
             ViewBag.Block = block;
+            ViewBag.RoomNumber = roomNumber;
             return View(model);
         }
 
@@ -441,13 +467,9 @@ public class RegistrationController : Controller
 
     private static bool IsEligibleRegistrationRole(IList<string> roles)
     {
-        if (roles.Contains("Student", StringComparer.OrdinalIgnoreCase))
-            return true;
-
-        return roles.Any(role => new[]
-        {
-            "Staff", "Porter", "Worker", "ChiefPorter", "HostelAdministrator"
-        }.Contains(role, StringComparer.OrdinalIgnoreCase));
+        return roles.Contains("Student", StringComparer.OrdinalIgnoreCase) &&
+            !roles.Any(role => new[] { "Staff", "Porter", "Worker", "ChiefPorter", "HostelAdministrator" }
+                .Contains(role, StringComparer.OrdinalIgnoreCase));
     }
 
     private static bool IsValidEmail(string contact)
@@ -477,8 +499,8 @@ public class RegistrationController : Controller
         bool enableSsl = !bool.TryParse(_configuration["Email:EnableSsl"], out var parsedSsl) || parsedSsl;
         using var message = new MailMessage(from, to)
         {
-            Subject = "Your HostelFix verification code",
-            Body = $"Hello {fullName},\n\nYour HostelFix verification code is {code}. It expires in 10 minutes.\n\nIf you did not request this code, you can ignore this message.",
+            Subject = "Your PentFix verification code",
+            Body = $"Hello {fullName},\n\nYour PentFix verification code is {code}. It expires in 10 minutes.\n\nIf you did not request this code, you can ignore this message.",
             IsBodyHtml = false
         };
         using var client = new SmtpClient(host, port) { EnableSsl = enableSsl };
@@ -504,7 +526,7 @@ public class RegistrationController : Controller
             ?? _configuration["RENDER_EXTERNAL_HOSTNAME"];
         bool hasTrustedWebOtpDomain = !string.IsNullOrWhiteSpace(webOtpDomain) &&
             Uri.CheckHostName(webOtpDomain) == UriHostNameType.Dns;
-        string smsBody = $"Your HostelFix verification code is {code}. It expires in 10 minutes.";
+        string smsBody = $"Your PentFix verification code is {code}. It expires in 10 minutes.";
         if (hasTrustedWebOtpDomain)
             smsBody += $"\n@{webOtpDomain} #{code}";
 
@@ -568,7 +590,7 @@ public class RegistrationController : Controller
     {
         foreach (var key in new[]
         {
-            "Contact", "FullName", "Block", "Role", "HostelId", "UserId", "Channel",
+            "Contact", "FullName", "Block", "RoomNumber", "Role", "HostelId", "UserId", "Channel",
             "OtpHash", "OtpExpiry", "Attempts", "Verified"
         })
         {
@@ -577,8 +599,7 @@ public class RegistrationController : Controller
     }
 
     private static bool IsAllowedDemoRole(string role) =>
-        new[] { "Student", "Staff" }
-            .Contains(role, StringComparer.OrdinalIgnoreCase);
+        string.Equals(role, "Student", StringComparison.OrdinalIgnoreCase);
 
     private static string HashCode(string code) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(code)));

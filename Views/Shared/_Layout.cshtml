@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <title>@ViewData["Title"] - HostelFix</title>
+    <title>@ViewData["Title"] - PentFix</title>
     <link rel="icon" type="image/x-icon" href="~/favicon.ico" asp-append-version="true" />
 
     <script type="importmap"></script>
@@ -51,7 +51,7 @@
 
                     <div class="brand-text">
                         <div class="brand-name">
-                            Hostel<span>Fix</span>
+                            Pent<span>Fix</span>
                         </div>
 
                         <div class="brand-university">
@@ -102,7 +102,7 @@
                             </li>
                         }
 
-                        @if (User.Identity?.IsAuthenticated == true)
+                        @if (User.IsInRole("Student"))
                         {
                             <li class="nav-item">
                                 <a class="nav-link"
@@ -173,9 +173,13 @@
                             <a class="nav-link"
                                asp-area=""
                                asp-controller="Home"
-                               asp-action="Privacy">
+                               asp-action="About">
                                 About
                             </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Contact">Contact Us</a>
                         </li>
 
                     </ul>

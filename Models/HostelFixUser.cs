@@ -8,6 +8,8 @@ public class HostelFixUser : IdentityUser
 
     public string? Block { get; set; }
 
+    public string? RoomNumber { get; set; }
+
     public string? JobType { get; set; }
     public string HostelId { get; set; } = "pentagon";
 

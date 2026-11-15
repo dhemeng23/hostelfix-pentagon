@@ -89,7 +89,14 @@
                         <option value="Administration Block">Administration Block (manual assignment)</option>
                     </select>
                     <span asp-validation-for="Block" class="text-danger"></span>
-                    <small class="form-text text-muted">Required for Student and Porter accounts; optional for Staff and Worker. Assign A/B/C or a named area to enable automatic routing. Administration Block reports remain available for manual assignment.</small>
+                    <small class="form-text text-muted">Required for Student and Porter accounts; optional for Staff and Worker.</small>
+                </div>
+
+                <div class="mb-4" id="roomNumberGroup" style="display:none;">
+                    <label asp-for="RoomNumber" class="form-label"></label>
+                    <input asp-for="RoomNumber" class="form-control" autocomplete="off" maxlength="20" />
+                    <span asp-validation-for="RoomNumber" class="text-danger"></span>
+                    <small class="form-text text-muted">Required for Students. This assigned room is shown during signup and used to restrict reports to the student's room.</small>
                 </div>
 
                 <button type="submit" class="btn btn-primary">Create Account</button>
@@ -108,19 +115,25 @@
             const jobType = document.getElementById("JobType");
             const blockGroup = document.getElementById("blockGroup");
             const block = document.getElementById("Block");
+            const roomNumberGroup = document.getElementById("roomNumberGroup");
+            const roomNumber = document.getElementById("RoomNumber");
 
             function updateRoleFields() {
                 const isWorker = role.value === "Worker";
                 const needsBlock = role.value === "Student" || role.value === "Staff" || role.value === "Porter" || isWorker;
+                const isStudent = role.value === "Student";
 
                 jobTypeGroup.style.display = isWorker ? "" : "none";
                 blockGroup.style.display = needsBlock ? "" : "none";
+                roomNumberGroup.style.display = isStudent ? "" : "none";
 
                 jobType.required = isWorker;
-                block.required = role.value === "Student" || role.value === "Porter";
+                block.required = isStudent || role.value === "Porter";
+                roomNumber.required = isStudent;
 
                 if (!isWorker) jobType.value = "";
                 if (!needsBlock) block.value = "";
+                if (!isStudent) roomNumber.value = "";
             }
 
             role.addEventListener("change", updateRoleFields);

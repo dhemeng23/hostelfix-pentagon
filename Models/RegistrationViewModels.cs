@@ -38,6 +38,7 @@ public class DevelopmentRegistrationRecord
     public string Contact { get; set; } = "";
     public string FullName { get; set; } = "";
     public string? Block { get; set; }
+    public string? RoomNumber { get; set; }
     public string Role { get; set; } = "Student";
     public string HostelId { get; set; } = "pentagon";
 }

@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Diagnostics;
+using System.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Authorization;
@@ -62,60 +63,69 @@ public class HomeController : Controller
         return View();
     }
 
-    // REPORT AN ISSUE: authenticated users only.
-    [Authorize]
     [HttpGet]
-    public IActionResult Report()
+    public IActionResult About() => View();
+
+    [HttpGet]
+    public IActionResult Contact() => View();
+
+    // Students can submit reports only for their assigned room.
+    [Authorize(Roles = "Student")]
+    [HttpGet]
+    public async Task<IActionResult> Report()
     {
+        if (!IsStudentReporter()) return Forbid();
+
+        var reportingUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var reportingUser = await _context.Users.FindAsync(reportingUserId);
+        if (reportingUser is null || !reportingUser.IsActive)
+            return Forbid();
+
+        var reportsThisWeek = await CountStudentReportsThisWeekAsync(reportingUser.Id, DateTime.UtcNow);
+        SetStudentReportViewState(reportingUser, reportsThisWeek, DateTime.UtcNow);
+        ViewBag.RoomAssignmentMissing = !HasStudentRoomAssignment(reportingUser);
         return View();
     }
 
-    [Authorize]
+    [Authorize(Roles = "Student")]
     [HttpPost]
     [ValidateAntiForgeryToken]
     [EnableRateLimiting("report-submit")]
     [RequestSizeLimit(6 * 1024 * 1024)]
     public async Task<IActionResult> Report(
         string Title,
-        string? site,
-        string? area,
-        string? wing,
-        string? floor,
-        string? roomNumber,
         string Description,
         string Category,
         IFormFile? image)
     {
-        string[] allowedSites = { "New Pent", "Old Pent" };
-        string[] allowedAreas = { "Block A", "Block B", "Block C", "Administration Block", "Kampala", "Dar Es Salaam", "Nairobi", "Addis Ababa" };
-        string[] allowedWings = { "A Wing", "B Wing", "C Wing", "D Wing", "E Wing", "S Wing" };
-        string[] standardFloors = { "Ground Floor", "First Floor", "Second Floor", "Third Floor" };
-        string[] blockBFloors = { "Basement", "Ground Floor", "First Floor", "Second Floor", "Third Floor" };
-        string[] allowedFloors = area == "Block B" ? blockBFloors : standardFloors;
+        if (!IsStudentReporter()) return Forbid();
+
+        var reportingUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var reportingUser = await _context.Users.FindAsync(reportingUserId);
+        if (reportingUser is null || !reportingUser.IsActive)
+            return Forbid();
+
+        await using var reportTransaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var now = DateTime.UtcNow;
+        var reportsThisWeek = await CountStudentReportsThisWeekAsync(reportingUser.Id, now);
+        SetStudentReportViewState(reportingUser, reportsThisWeek, now);
+        if (!HasStudentRoomAssignment(reportingUser))
+        {
+            ViewBag.RoomAssignmentMissing = true;
+            ModelState.AddModelError(string.Empty, "Your room assignment is missing. Contact the hostel administrator to set your block and room before reporting an issue.");
+            return View();
+        }
+
+        if (reportsThisWeek >= 3)
+        {
+            ViewBag.ReportLimitReached = true;
+            ModelState.AddModelError(string.Empty, "You have reached the limit of three reports this week. The limit resets on Monday.");
+        }
 
         if (string.IsNullOrWhiteSpace(Title))
             ModelState.AddModelError(nameof(Title), "Enter an issue title.");
         else if (Title.Trim().Length > 120)
             ModelState.AddModelError(nameof(Title), "The title cannot exceed 120 characters.");
-
-        if (string.IsNullOrWhiteSpace(site) || !allowedSites.Contains(site))
-            ModelState.AddModelError("site", "Select New Pent or Old Pent.");
-        if (string.IsNullOrWhiteSpace(area) || !allowedAreas.Contains(area))
-            ModelState.AddModelError("area", "Select a valid block or area.");
-
-        bool needsWingAndFloor = area is "Block A" or "Block B" or "Block C" or "Administration Block";
-        if (needsWingAndFloor && (string.IsNullOrWhiteSpace(wing) || !allowedWings.Contains(wing)))
-            ModelState.AddModelError("wing", "Select a wing.");
-        else if (!string.IsNullOrWhiteSpace(wing) && !allowedWings.Contains(wing))
-            ModelState.AddModelError("wing", "Select a valid wing.");
-
-        if (needsWingAndFloor && (string.IsNullOrWhiteSpace(floor) || !allowedFloors.Contains(floor)))
-            ModelState.AddModelError("floor", "Select a floor.");
-        else if (!string.IsNullOrWhiteSpace(floor) && !allowedFloors.Contains(floor))
-            ModelState.AddModelError("floor", "Select a valid floor.");
-
-        if (!string.IsNullOrWhiteSpace(roomNumber) && roomNumber.Trim().Length > 20)
-            ModelState.AddModelError("roomNumber", "The room number cannot exceed 20 characters.");
 
         if (string.IsNullOrWhiteSpace(Description))
             ModelState.AddModelError(nameof(Description), "Describe the issue.");
@@ -144,24 +154,8 @@ public class HomeController : Controller
             return View();
         }
 
-        string location = string.Join(" · ", new[]
-            {
-                site,
-                area,
-                wing,
-                floor,
-                string.IsNullOrWhiteSpace(roomNumber) ? null : $"Room {roomNumber.Trim()}"
-            }
-            .Where(part => !string.IsNullOrWhiteSpace(part))
-            .Select(part => part!.Trim()));
-
-        string routingBlock = area switch
-        {
-            "Block A" => "A",
-            "Block B" => "B",
-            "Block C" => "C",
-            _ => area!.Trim()
-        };
+        string location = $"{FormatBlockLabel(reportingUser.Block!)} · Room {reportingUser.RoomNumber!.Trim()}";
+        string routingBlock = NormalizeRoutingBlock(reportingUser.Block!);
 
         string? savedImagePath = null;
         try
@@ -176,22 +170,17 @@ public class HomeController : Controller
                 savedImagePath = $"/uploads/issues/{fileName}";
             }
 
-            var reportingUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            var reportingUser = await _context.Users.FindAsync(reportingUserId);
-            if (reportingUser is null)
-                return Challenge();
-
-            var now = DateTime.UtcNow;
             var issue = new Issue
             {
                 Title = Title.Trim(),
                 Location = location,
-                LocationType = site!,
+                LocationType = "Room",
                 Description = Description.Trim(),
                 Category = Category,
                 ImagePath = savedImagePath,
                 HostelId = reportingUser.HostelId,
                 Block = routingBlock,
+                RoomNumber = reportingUser.RoomNumber.Trim(),
                 SubmittedByUserId = reportingUser.Id,
                 CreatedAt = now,
                 UpdatedAt = now,
@@ -201,7 +190,7 @@ public class HomeController : Controller
             _context.Issues.Add(issue);
             await _context.SaveChangesAsync();
 
-            issue.Reference = $"HF-{now:yyMMdd}-{issue.Id:D5}";
+            issue.Reference = $"PF-{now:yyMMdd}-{issue.Id:D5}";
             _context.IssueStatusHistories.Add(new IssueStatusHistory
             {
                 IssueId = issue.Id,
@@ -303,6 +292,7 @@ public class HomeController : Controller
             }
 
             await _context.SaveChangesAsync();
+            await reportTransaction.CommitAsync();
             return RedirectToAction(nameof(ReportSuccess), new { id = issue.Id });
         }
         catch
@@ -321,6 +311,69 @@ public class HomeController : Controller
             }
             throw;
         }
+    }
+
+    private async Task<int> CountStudentReportsThisWeekAsync(string studentId, DateTime nowUtc)
+    {
+        var weekStartUtc = GetCurrentWeekStartUtc(nowUtc);
+        var nextWeekStartUtc = weekStartUtc.AddDays(7);
+        return await _context.Issues.CountAsync(issue =>
+            issue.SubmittedByUserId == studentId &&
+            issue.CreatedAt >= weekStartUtc &&
+            issue.CreatedAt < nextWeekStartUtc);
+    }
+
+    private bool IsStudentReporter() =>
+        User.IsInRole("Student") &&
+        !new[] { "Staff", "Worker", "Porter", "ChiefPorter", "HostelAdministrator" }
+            .Any(User.IsInRole);
+
+    private static DateTime GetCurrentWeekStartUtc(DateTime nowUtc)
+    {
+        var utcDate = DateTime.SpecifyKind(nowUtc.Date, DateTimeKind.Utc);
+        var daysSinceMonday = ((int)utcDate.DayOfWeek + 6) % 7;
+        return utcDate.AddDays(-daysSinceMonday);
+    }
+
+    private static bool HasStudentRoomAssignment(HostelFixUser user) =>
+        !string.IsNullOrWhiteSpace(user.Block) &&
+        !string.IsNullOrWhiteSpace(user.RoomNumber) &&
+        user.RoomNumber.Trim().Length <= 20;
+
+    private void SetStudentReportViewState(HostelFixUser user, int reportsThisWeek, DateTime nowUtc)
+    {
+        var nextWeekStart = GetCurrentWeekStartUtc(nowUtc).AddDays(7);
+        ViewBag.StudentBlock = string.IsNullOrWhiteSpace(user.Block) ? "" : FormatBlockLabel(user.Block);
+        ViewBag.StudentRoomNumber = user.RoomNumber ?? "";
+        ViewBag.ReportLimit = 3;
+        ViewBag.ReportsUsedThisWeek = reportsThisWeek;
+        ViewBag.ReportsRemainingThisWeek = Math.Max(0, 3 - reportsThisWeek);
+        ViewBag.ReportLimitReached = reportsThisWeek >= 3;
+        ViewBag.WeekResetDate = nextWeekStart.ToString("dddd, dd MMM");
+    }
+
+    private static string FormatBlockLabel(string block)
+    {
+        var value = block.Trim();
+        return value.ToUpperInvariant() switch
+        {
+            "A" or "BLOCK A" => "Block A",
+            "B" or "BLOCK B" => "Block B",
+            "C" or "BLOCK C" => "Block C",
+            _ => value
+        };
+    }
+
+    private static string NormalizeRoutingBlock(string block)
+    {
+        var value = block.Trim();
+        return value.ToUpperInvariant() switch
+        {
+            "A" or "BLOCK A" => "A",
+            "B" or "BLOCK B" => "B",
+            "C" or "BLOCK C" => "C",
+            _ => value
+        };
     }
 
     private static async Task<string?> GetImageExtensionAsync(IFormFile image)
@@ -372,13 +425,24 @@ public class HomeController : Controller
     }
 
     // REPORT CONFIRMATION
+    [Authorize(Roles = "Student")]
     [HttpGet]
-    public IActionResult ReportSuccess(int id)
+    public async Task<IActionResult> ReportSuccess(int id)
     {
-        if (id <= 0 || !_context.Issues.Any(issue => issue.Id == id))
+        if (!IsStudentReporter()) return Forbid();
+
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (id <= 0 || string.IsNullOrWhiteSpace(userId))
             return NotFound();
 
-        ViewBag.ReportId = id;
+        var issue = await _context.Issues.AsNoTracking()
+            .Where(report => report.Id == id && report.SubmittedByUserId == userId)
+            .Select(report => new { report.Id, report.Reference })
+            .FirstOrDefaultAsync();
+        if (issue is null) return NotFound();
+
+        ViewBag.ReportId = issue.Id;
+        ViewBag.ReportReference = issue.Reference;
         return View();
     }
 
@@ -500,7 +564,7 @@ public class HomeController : Controller
     }
 
     // STUDENT REPORTS
-    [Authorize]
+    [Authorize(Roles = "Student")]
     [HttpGet]
     public async Task<IActionResult> MyReports()
     {

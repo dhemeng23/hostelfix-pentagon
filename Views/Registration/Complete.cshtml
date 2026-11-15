@@ -11,7 +11,7 @@
             <img src="~/images/pentagon-crest.jpg" alt="Pentagon Hostel crest" />
             <div>
                 <span class="hf-login-company">GHANA HOSTELS LIMITED</span>
-                <span class="hf-login-product">HOSTELFIX · PENTAGON HOSTEL</span>
+                <span class="hf-login-product">PENTFIX · PENTAGON HOSTEL</span>
             </div>
         </div>
 
@@ -36,6 +36,13 @@
                     <div>
                         <span>Block</span>
                         <strong>@ViewBag.Block</strong>
+                    </div>
+                }
+                @if (!string.IsNullOrWhiteSpace(ViewBag.RoomNumber as string))
+                {
+                    <div>
+                        <span>Room number</span>
+                        <strong>@ViewBag.RoomNumber</strong>
                     </div>
                 }
                 <div>

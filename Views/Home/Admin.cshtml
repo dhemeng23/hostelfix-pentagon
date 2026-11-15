@@ -1,7 +1,7 @@
 @model IEnumerable<campusfix.Models.Issue>
 
 @{
-    ViewData["Title"] = "HostelFix Dashboard";
+    ViewData["Title"] = "PentFix Dashboard";
     var issues = Model?.ToList() ?? new List<campusfix.Models.Issue>();
     var total = issues.Count;
     var pending = issues.Count(i => i.Status == "Pending" || i.Status == "Submitted");
@@ -16,7 +16,7 @@
     <div class="admin-header">
         <div>
             <span class="section-label">@((string?)ViewBag.DashboardScope ?? "HOSTEL OPERATIONS")</span>
-            <h1>@((string?)ViewBag.DashboardHeading ?? "HostelFix Dashboard")</h1>
+            <h1>@((string?)ViewBag.DashboardHeading ?? "PentFix Dashboard")</h1>
             <p>@((string?)ViewBag.DashboardDescription ?? "Track reports, coordinate repairs, and verify completed work.")</p>
         </div>
         <div class="admin-header-actions">

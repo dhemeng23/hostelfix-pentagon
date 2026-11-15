@@ -236,6 +236,9 @@ namespace campusfix.HostelFixMigrations
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("RoomNumber")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("TEXT");
 
@@ -313,6 +316,9 @@ namespace campusfix.HostelFixMigrations
 
                     b.Property<string>("Reference")
                         .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RoomNumber")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Status")
