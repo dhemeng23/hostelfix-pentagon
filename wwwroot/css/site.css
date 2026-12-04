@@ -4465,7 +4465,7 @@ button[type="submit"]:hover {
 
 /* HostelFix registration additions */
 .hf-registration-return {
-    margin: 20px 0 0;
+    margin: 14px 0 0;
     text-align: center;
     color: var(--hf-muted, #777);
     font-size: 13px;
@@ -4479,6 +4479,99 @@ button[type="submit"]:hover {
 
 .hf-registration-return a:hover {
     text-decoration: underline;
+}
+
+.hf-login-submit {
+    min-height: 59px;
+    border-radius: 12px;
+    font-size: 16px;
+    box-shadow: 0 8px 18px rgba(53, 34, 22, .16);
+}
+
+.hf-contact-tba {
+    margin: 0;
+    color: var(--hf-gold);
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: .08em;
+}
+
+.hf-committee-section {
+    max-width: 1160px;
+    margin: 0 auto;
+    padding: 56px 24px 72px;
+}
+.hf-committee-heading { margin-bottom: 24px; text-align: center; }
+.hf-committee-eyebrow {
+    margin: 0 0 9px;
+    color: var(--hf-gold);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .16em;
+}
+.hf-committee-heading h2 {
+    margin: 0 0 9px;
+    color: var(--hf-brown-deep);
+    font-size: clamp(25px, 4vw, 36px);
+    font-weight: 750;
+}
+.hf-committee-heading > p:last-child { margin: 0; color: var(--hf-muted); font-size: 14px; }
+.hf-committee-banner {
+    position: relative;
+    height: clamp(145px, 22vw, 235px);
+    margin: 0 0 26px;
+    overflow: hidden;
+    border-radius: 16px;
+    background: var(--hf-brown-deep);
+    box-shadow: 0 12px 28px rgba(53, 34, 22, .12);
+}
+.hf-committee-banner::after {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(53,34,22,.72), rgba(53,34,22,.12) 70%, rgba(53,34,22,.22));
+    content: "";
+}
+.hf-committee-banner img { width: 100%; height: 100%; object-fit: cover; object-position: center 38%; opacity: .82; }
+.hf-committee-banner figcaption {
+    position: absolute;
+    z-index: 1;
+    left: clamp(18px, 4vw, 40px);
+    bottom: 20px;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+}
+.hf-committee-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.hf-committee-card {
+    padding: 23px 24px;
+    border: 1px solid var(--hf-border);
+    border-radius: 14px;
+    background: var(--hf-paper);
+    box-shadow: 0 6px 20px rgba(53,34,22,.045);
+}
+.hf-committee-card h3 { margin: 0 0 14px; color: var(--hf-brown); font-size: 18px; font-weight: 750; }
+.hf-committee-card ul { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
+.hf-committee-card li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #f0ece5;
+    color: #4f4941;
+    font-size: 13px;
+    line-height: 1.5;
+}
+.hf-committee-card li:last-child { padding-bottom: 0; border-bottom: 0; }
+.hf-committee-card li small { color: var(--hf-gold); font-size: 10px; font-weight: 750; }
+@media (max-width: 650px) {
+    .hf-committee-section { padding: 42px 16px 54px; }
+    .hf-committee-grid { grid-template-columns: 1fr; }
+    .hf-committee-card { padding: 20px; }
+    .hf-committee-banner { height: 150px; }
 }
 
 .hf-registration-identity {
