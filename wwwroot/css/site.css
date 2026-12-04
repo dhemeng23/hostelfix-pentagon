@@ -4518,8 +4518,8 @@ button[type="submit"]:hover {
 .hf-committee-heading > p:last-child { margin: 0; color: var(--hf-muted); font-size: 14px; }
 .hf-committee-banner {
     position: relative;
-    height: clamp(145px, 22vw, 235px);
-    margin: 0 0 26px;
+    height: clamp(235px, 28vw, 320px);
+    margin: 0 0 15px;
     overflow: hidden;
     border-radius: 16px;
     background: var(--hf-brown-deep);
@@ -4531,7 +4531,7 @@ button[type="submit"]:hover {
     background: linear-gradient(90deg, rgba(53,34,22,.72), rgba(53,34,22,.12) 70%, rgba(53,34,22,.22));
     content: "";
 }
-.hf-committee-banner img { width: 100%; height: 100%; object-fit: cover; object-position: center 38%; opacity: .82; }
+.hf-committee-banner img { position: absolute; top: 0; right: 0; width: 65%; height: 100%; object-fit: cover; object-position: center 30%; opacity: .92; }
 .hf-committee-banner figcaption {
     position: absolute;
     z-index: 1;
@@ -4543,6 +4543,20 @@ button[type="submit"]:hover {
     letter-spacing: .14em;
     text-transform: uppercase;
 }
+.hf-jcr-leadership-names {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 28px;
+    margin: 0 0 26px;
+    padding: 15px 18px;
+    border: 1px solid var(--hf-border);
+    border-radius: 12px;
+    background: var(--hf-ivory);
+    color: var(--hf-brown-deep);
+    font-size: 14px;
+}
+.hf-jcr-leadership-names p { margin: 0; }
 .hf-committee-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .hf-committee-card {
     padding: 23px 24px;
@@ -4571,7 +4585,9 @@ button[type="submit"]:hover {
     .hf-committee-section { padding: 42px 16px 54px; }
     .hf-committee-grid { grid-template-columns: 1fr; }
     .hf-committee-card { padding: 20px; }
-    .hf-committee-banner { height: 150px; }
+    .hf-committee-banner { height: 210px; }
+    .hf-committee-banner img { width: 100%; object-position: center 30%; }
+    .hf-jcr-leadership-names { flex-direction: column; align-items: center; gap: 6px; text-align: center; }
 }
 
 .hf-registration-identity {
