@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#2a4169"><title>Report an issue - Bani Hostel</title><meta name="claude:search" content="Design preview for a hostel issue-reporting web app with sample data. Three screens: sign in, report an issue, and a porter dashboard listing repair requests. Navy and white, serif headings, works on phones. Also called a maintenance request portal."><link rel="preload" href="fonts/Bitter.ttf" as="font" type="font/ttf" crossorigin><link rel="stylesheet" href="bani.css"><style>
+main{max-width:44rem;margin:0 auto;padding:var(--s6) var(--s4) var(--s8);display:grid;gap:var(--s6)}
+form{display:grid;gap:var(--s5)}
+.two{display:grid;gap:var(--s5)}
+.sent{display:none;background:var(--surface);border-radius:var(--r2);padding:var(--s5);gap:var(--s2)}
+.sent h2{color:var(--ok)}
+@media(min-width:640px){.two{grid-template-columns:1fr 1fr}}
+</style></head><body><header class="bar"><img src="img/bani-logo.png" width="64" height="37" alt="Bani Hostel crest"><span class="name">Bani Hostel</span><nav aria-label="Main">
+<a href="report.html" aria-current="page">Report</a><a href="dashboard.html">Porter desk</a></nav></header><main>
+<div><h1>Something broken? <span class="mark">Report<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M6 22C4 8 30 3 55 4c28 1 44 8 42 20-2 13-30 15-52 14C22 37 3 33 6 22z"/></svg></span> it.</h1><p style="margin-top:var(--s3)" class="hint">Pick where it is and what it is. The porter for your block is told straight away.</p></div>
+<form id="f" onsubmit="event.preventDefault();var b=this.querySelector('button');b.disabled=true;b.textContent='Sending…';setTimeout(function(){document.getElementById('f').style.display='none';document.getElementById('s').style.display='grid'},600)">
+<fieldset class="field"><legend>Which hostel</legend><div class="choices"><input type="radio" name="site" id="old" checked><label for="old">Old Bani</label><input type="radio" name="site" id="new"><label for="new">New Bani</label></div></fieldset>
+<div class="two"><div class="field"><label for="area">Block</label><select id="area" required><option value="">Choose your block</option><option>New Bani Block</option><option>Block A</option><option>Block B</option><option>Block C</option><option>Block D</option></select></div>
+<div class="field"><label for="floor">Floor</label><select id="floor" required><option value="">Choose your floor</option><option>Ground floor</option><option>First floor</option><option>Second floor</option><option>Third floor</option></select></div></div>
+<div class="field"><label for="room">Room number</label><input id="room" inputmode="numeric" autocomplete="off" required><span class="hint">Just the number, for example 214.</span></div>
+<fieldset class="field"><legend>What kind of problem</legend><div class="choices">
+<input type="radio" name="cat" id="c1" required><label for="c1">Electrical</label><input type="radio" name="cat" id="c2"><label for="c2">Plumbing</label><input type="radio" name="cat" id="c3"><label for="c3">Furniture</label><input type="radio" name="cat" id="c4"><label for="c4">Internet</label><input type="radio" name="cat" id="c5"><label for="c5">Cleaning</label><input type="radio" name="cat" id="c6"><label for="c6">Other</label></div></fieldset>
+<div class="field"><label for="t">Short title</label><input id="t" maxlength="120" placeholder="Leaking tap in the corridor" required></div>
+<div class="field"><label for="d">Details</label><textarea id="d"></textarea><span class="hint">When it started and what you have already tried.</span></div>
+<button class="btn" type="submit">Send to the porter</button></form>
+<section class="sent" id="s" role="status"><h2>Sent to the Block B porter</h2><p>Your reference is BNI-0147. You will see it move from waiting to fixed on the Porter desk page.</p><a class="btn quiet" href="report.html" style="justify-self:start;margin-top:var(--s3)">Report another</a></section>
+</main></body></html>

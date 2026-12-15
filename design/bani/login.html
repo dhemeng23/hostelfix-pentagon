@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#2a4169"><title>Sign in - Bani Hostel</title><meta name="claude:search" content="Design preview for a hostel issue-reporting web app with sample data. Three screens: sign in, report an issue, and a porter dashboard listing repair requests. Navy and white, serif headings, works on phones. Also called a maintenance request portal."><link rel="preload" href="fonts/Bitter.ttf" as="font" type="font/ttf" crossorigin><link rel="stylesheet" href="bani.css"><style>
+.split{min-height:100dvh;display:grid}
+.pic{display:none;background:#203a65;color:#fff;position:relative}
+.pic img{width:100%;height:100%;object-fit:cover}
+.pic .panel{position:absolute;left:var(--s7);bottom:var(--s7);right:var(--s7);background:var(--accent);padding:var(--s6);max-width:30rem}
+.pic .panel p{font-size:1.25rem;line-height:1.35}
+main{display:grid;align-content:center;gap:var(--s6);padding:var(--s6) var(--s4);max-width:30rem;width:100%;margin:0 auto}
+main>img{width:96px;height:auto}
+form{display:grid;gap:var(--s5)}
+.small{color:var(--text-muted);font-size:.9375rem}
+@media(min-width:900px){.split{grid-template-columns:1.1fr 1fr}.pic{display:block}main{padding:var(--s7)}}
+</style></head><body><div class="split"><div class="pic on-dark"><img src="img/bani-hostel-home.jpg" width="1000" height="667" alt="Bani Hostel building"><div class="panel"><p>Broken tap, dead socket, slow wifi. Tell the porter once and watch it get <span class="mark">fixed<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M6 22C4 8 30 3 55 4c28 1 44 8 42 20-2 13-30 15-52 14C22 37 3 33 6 22z"/></svg></span>.</p></div></div>
+<main><img class="crest" src="img/bani-logo.png" width="96" height="56" alt="Bani Hostel crest"><div><h1>Sign in to report a problem</h1></div>
+<form onsubmit="event.preventDefault();this.querySelector('button').textContent='Signing in…';this.querySelector('button').disabled=true">
+<div class="field"><label for="email">Email</label><input id="email" type="email" inputmode="email" autocomplete="username" required></div>
+<div class="field"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required><span class="hint">Use the password you chose when you registered.</span></div>
+<button class="btn" type="submit">Sign in</button></form>
+<p class="small">No account yet? <a href="#">Register with the email or number on your hostel record</a>.</p></main></div></body></html>

@@ -1,0 +1,78 @@
+/* Bani Hostel issue desk. Quality: reads like a clear notice board and works one-handed on a phone. */
+@font-face{font-family:"Bitter";src:url(fonts/Bitter.ttf) format("truetype");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Fira Sans";src:url(fonts/FiraSans-Regular.ttf) format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"Fira Sans";src:url(fonts/FiraSans-Medium.ttf) format("truetype");font-weight:500;font-display:swap}
+@font-face{font-family:"Fira Sans";src:url(fonts/FiraSans-SemiBold.ttf) format("truetype");font-weight:600;font-display:swap}
+
+:root{
+  --text:#172033; --text-muted:#4a5568; --bg:#f5f7fa; --surface:#ffffff;
+  --line:#d5dbe4; --control-line:#8795a8; --accent:#2a4169; --accent-hover:#203a65; --on-accent:#ffffff;
+  --danger:#a4262c; --ok:#1d6b4f; --info:#0f6b7a;
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;--s8:64px;--s9:96px;
+  --r1:8px;--r2:12px;--r3:20px;
+  --font-body:"Fira Sans",system-ui,sans-serif; --font-head:"Bitter",Georgia,serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:400 1.0625rem/1.5 var(--font-body);text-wrap:pretty}
+h1,h2,h3{font-family:var(--font-head);font-weight:700;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:clamp(2rem,6vw,3.25rem);line-height:1.05}
+h2{font-size:1.5rem;line-height:1.15}
+p{margin:0;max-width:65ch}
+img{max-width:100%;display:block}
+::selection{background:var(--accent);color:var(--on-accent)}
+a{color:var(--accent);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:4px}
+.on-dark :focus-visible{outline-color:#fff}
+
+/* the one highlight idea: a maintenance circle, drawn round the word that matters */
+.mark{position:relative;display:inline-block;white-space:nowrap;padding:0 .45em;margin:0 .04em}
+.mark svg{position:absolute;inset:-.12em -.04em;width:calc(100% + .08em);height:calc(100% + .24em);fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;pointer-events:none}
+.on-dark .mark svg{stroke:#fff}
+
+/* top bar */
+.bar{display:flex;align-items:center;gap:var(--s4);padding:var(--s3) var(--s4);background:var(--surface);border-bottom:1px solid var(--line)}
+.bar img{width:64px;height:auto}
+.bar .name{font:700 1.125rem/1.1 var(--font-head)}
+@media(max-width:480px){.bar{gap:var(--s2)}.bar .name{display:none}.bar img{width:56px}}
+.bar nav{margin-left:auto;display:flex;gap:var(--s2)}
+.bar nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 var(--s3);white-space:nowrap;border-radius:var(--r1);color:var(--text);text-decoration:none;font-weight:500}
+.bar nav a:hover{background:var(--bg)}
+.bar nav a[aria-current="page"]{background:var(--accent);color:var(--on-accent)}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:48px;padding:0 var(--s5);border:2px solid var(--accent);border-radius:var(--r1);background:var(--accent);color:var(--on-accent);font:600 1rem var(--font-body);cursor:pointer;text-decoration:none;transition:background-color .2s ease,transform .15s ease}
+.btn:hover{background:var(--accent-hover)}
+.btn:active{transform:translateY(1px)}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.btn.quiet{background:transparent;color:var(--accent)}
+.btn.quiet:hover{background:var(--bg)}
+
+/* forms */
+.field{display:grid;gap:var(--s2)}
+.field>label,.field>legend{font-weight:600;padding:0}
+.hint{color:var(--text-muted);font-size:.9375rem}
+input,select,textarea{width:100%;min-height:48px;padding:var(--s3) var(--s4);border:1.5px solid var(--control-line);border-radius:var(--r1);background:var(--surface);color:var(--text);font:inherit}
+textarea{min-height:120px;resize:vertical}
+input:hover,select:hover,textarea:hover{border-color:var(--accent)}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+fieldset.field{border:0;margin:0;padding:0;min-width:0}
+.choices{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.choices input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+.choices label{display:inline-flex;align-items:center;min-height:48px;padding:0 var(--s5);border:1.5px solid var(--control-line);border-radius:var(--r1);background:var(--surface);font-weight:500;cursor:pointer}
+.choices label:hover{border-color:var(--accent)}
+.choices input:checked+label{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.choices input:focus-visible+label{outline:3px solid var(--accent);outline-offset:3px}
+
+/* status words: text plus a shape, never colour alone */
+.status{display:inline-flex;align-items:center;gap:var(--s2);font-weight:600;font-size:.9375rem}
+.status::before{content:"";width:12px;height:12px;border:2.5px solid currentColor;border-radius:50%}
+.status.waiting{color:var(--text-muted)}
+.status.assigned{color:var(--accent)}.status.assigned::before{background:currentColor;box-shadow:inset 0 0 0 2px var(--surface)}
+.status.working{color:var(--info)}.status.working::before{margin-left:2px;border-radius:2px;transform:rotate(45deg);background:currentColor}
+.status.done{color:var(--ok)}.status.done::before{background:currentColor}
+.status.urgent{color:var(--danger)}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.crest{mix-blend-mode:multiply}

@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#2a4169"><title>Assign a job - Bani Hostel</title><meta name="claude:search" content="Design preview for a hostel issue-reporting web app with sample data."><link rel="stylesheet" href="bani.css"><style>
+main{max-width:44rem;margin:0 auto;padding:var(--s5) var(--s4) var(--s8);display:grid;gap:var(--s5)}
+.card{background:var(--surface);border-radius:var(--r2);padding:var(--s5);display:grid;gap:var(--s4)}
+.meta{color:var(--text-muted)}
+.photo{background:#dfe5ee;border-radius:var(--r1);height:140px;display:grid;place-items:center;color:var(--text-muted);font-size:.9375rem}
+.log{display:grid;gap:var(--s2);font-size:.9375rem;color:var(--text-muted)}
+.row{display:flex;gap:var(--s3);flex-wrap:wrap}
+</style></head><body><header class="bar"><img src="img/bani-logo.png" width="56" height="33" alt="Bani Hostel crest"><span class="name">Bani Hostel</span><nav aria-label="Main"><a href="#" aria-current="page">Block B porter</a></nav></header><main>
+<div><p class="meta">BNI-0147, 8 minutes ago</p><h1 style="font-size:clamp(1.75rem,5vw,2.5rem);margin-top:var(--s1)">Leaking tap in the corridor</h1><p style="margin-top:var(--s2)">Block B, 2nd floor, room 214. Plumbing. <span class="status waiting" style="margin-left:var(--s2)">Waiting for a porter</span></p></div>
+<div class="card"><p>“The tap by the stairs has been dripping since last night and the floor is wet.”</p><div class="photo">Photo from the student</div></div>
+<form class="card" onsubmit="event.preventDefault()">
+<h2>Who will fix it</h2>
+<div class="field"><label for="w">Choose a plumber</label><select id="w"><option>Yaw Mensah, Plumber</option><option>Kofi Antwi, Plumber</option><option>Other worker</option></select></div>
+<fieldset class="field"><legend>How will they get the job</legend><div class="choices"><input type="radio" name="how" id="h1" checked><label for="h1">Send to their phone</label><input type="radio" name="how" id="h2"><label for="h2">Tell them in person</label></div><span class="hint">In person: you hand the job over yourself, and the app records it under your name.</span></fieldset>
+<div class="field"><label for="n">Note for the worker</label><textarea id="n" style="min-height:88px"></textarea></div>
+<div class="row"><button class="btn" type="submit">Assign job</button><button class="btn quiet" type="button">Mark urgent</button></div></form>
+<div class="log"><strong style="color:var(--text)">History</strong><span>8 min ago: reported by the student</span><span>8 min ago: sent to the Block B porter</span></div>
+</main></body></html>
